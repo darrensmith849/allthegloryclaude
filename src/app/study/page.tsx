@@ -183,6 +183,14 @@ export default function StudyHome() {
         <p className="study-home-lead">
           Read the Bible in the order it happened - one day at a time, at your own pace.
         </p>
+        {me.member && (
+          <p className="mt-3 text-[13px] opacity-75">
+            Signed in as {me.member.email} ·{" "}
+            <Link href="/study/account#login" className="dash-word-link">
+              Change email or password
+            </Link>
+          </p>
+        )}
       </header>
 
       {/* ── Your next reading: read, write, tick ─────────────── */}

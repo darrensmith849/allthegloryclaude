@@ -7,6 +7,7 @@
  *   GET ?export=members                   -> CSV of every Study member
  *   (CSV columns EMAIL, FIRSTNAME, LASTNAME ... import straight into Brevo)
  *   PATCH { settings: {...} }             -> { settings }
+ *   PATCH { member: id, email: string }   -> { ok, email } change a member's login email
  *   PATCH { member: id, disabled: bool }  -> { ok }      pause / un-pause an account
  *   PATCH { member: id, helper: bool }    -> { ok }      let them answer members' questions (owner only)
  *   PATCH { member: id, team: bool }      -> { ok }      on the team: Study Notes, Members, Community (owner only)
@@ -17,7 +18,19 @@
  *   DELETE ?invite=code                   -> { ok }      stop an invite link working
  */
 import { getDb } from "@/lib/analytics/store";
-import { getSettings, randomToken, saveSettings, sha256, type InviteRow, type StudySettings } from "@/lib/study/members";
+import {
+  getSettings,
+  isSubscribed,
+  memberByEmail,
+  normEmail,
+  randomToken,
+  saveSettings,
+  sha256,
+  subscribeStmt,
+  validEmail,
+  type InviteRow,
+  type StudySettings,
+} from "@/lib/study/members";
 import { isSignedIn } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
@@ -199,6 +212,33 @@ export async function PATCH(req: Request) {
       const helper = (body as { helper: boolean }).helper;
       await db.prepare("UPDATE members SET role = ?2 WHERE id = ?1 AND role IS NOT 'personal'").bind(body.member, helper ? "helper" : null).run();
       return Response.json({ ok: true });
+    }
+    if (typeof body.member === "string" && typeof (body as { email?: unknown }).email === "string") {
+      const email = normEmail((body as { email: string }).email);
+      if (!validEmail(email)) return Response.json({ error: "Enter a valid email address." }, { status: 400 });
+      const target = await db
+        .prepare("SELECT id, email, name, role FROM members WHERE id = ?1")
+        .bind(body.member)
+        .first<{ id: string; email: string; name: string; role: string | null }>();
+      if (!target || target.role === "personal") return Response.json({ error: "Member not found." }, { status: 404 });
+      if (email === target.email) return Response.json({ error: "That's already their email address." }, { status: 400 });
+      const existing = await memberByEmail(db, email);
+      if (existing && existing.id !== target.id) {
+        return Response.json({ error: "There's already an account with that email." }, { status: 409 });
+      }
+      const wasSubscribed = await isSubscribed(db, target.email);
+      await db.batch([
+        db.prepare("UPDATE members SET email = ?2 WHERE id = ?1").bind(target.id, email),
+        ...(wasSubscribed
+          ? [
+              subscribeStmt(db, email, target.name, "study"),
+              db.prepare("DELETE FROM email_list WHERE email = ?1").bind(target.email),
+            ]
+          : []),
+        db.prepare("DELETE FROM member_sessions WHERE member_id = ?1").bind(target.id),
+        db.prepare("UPDATE member_resets SET used_at = ?2 WHERE member_id = ?1 AND used_at IS NULL").bind(target.id, Date.now()),
+      ]);
+      return Response.json({ ok: true, email });
     }
     if (typeof body.member === "string" && typeof body.disabled === "boolean") {
       await db.batch([

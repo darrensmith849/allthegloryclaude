@@ -243,6 +243,21 @@ export default function MembersPage() {
     }
   }
 
+  async function changeMemberEmail(m: MemberRow) {
+    const raw = prompt(`New login email for ${m.name}:`, m.email);
+    if (raw == null) return;
+    const email = raw.trim().toLowerCase();
+    if (!email || email === m.email) return;
+    if (!confirm(`Change ${m.name}'s login email from ${m.email} to ${email}? They'll be logged out on other devices and log in with ${email}.`)) return;
+    try {
+      const res = await api<{ ok: boolean; email: string }>("PATCH", { member: m.id, email });
+      setMembers((list) => list.map((x) => (x.id === m.id ? { ...x, email: res.email } : x)));
+      setSubscribers((list) => list.map((s) => (s.email === m.email ? { ...s, email: res.email } : s)));
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Couldn't change their email.");
+    }
+  }
+
   async function unsubscribe(sub: Subscriber) {
     if (!confirm(`Take ${sub.email} off the email list? Do this when someone asks to stop getting emails.`)) return;
     try {
@@ -760,6 +775,9 @@ export default function MembersPage() {
                         {m.helper ? "Remove helper" : "Make helper"}
                       </button>
                     )}
+                    <button type="button" className="dash-btn dash-btn-ghost dash-note-nav" onClick={() => changeMemberEmail(m)}>
+                      Change email
+                    </button>
                     <button type="button" className="dash-btn dash-btn-ghost dash-note-nav" onClick={() => resetLink(m)}>
                       Reset link
                     </button>

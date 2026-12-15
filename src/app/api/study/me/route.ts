@@ -3,6 +3,7 @@
  *
  *   GET                                   -> { member | null, study: { reading, signup, author, intro } }
  *   PATCH { name }                        -> { member }
+ *   PATCH { email, current }              -> { member }        new login email; other devices are logged out
  *   PATCH { emailUpdates: boolean }       -> { emailUpdates }  join / leave the owner's email list
  *   PATCH { current, password }           -> { ok }   new password; other devices are logged out
  *   DELETE { password, confirm: "DELETE" } -> { ok }  removes the account and everything in it
@@ -22,10 +23,13 @@ import {
   getSettings,
   hashMemberPassword,
   isSubscribed,
+  memberByEmail,
   memberCookie,
+  normEmail,
   slowDown,
   subscribeStmt,
   unsubscribeStmt,
+  validEmail,
 } from "@/lib/study/members";
 import { tidyPassword } from "@/lib/admin-auth";
 
@@ -53,6 +57,48 @@ export async function PATCH(req: Request) {
   if (typeof body.emailUpdates === "boolean") {
     await (body.emailUpdates ? subscribeStmt(db, member.email, member.name, "study") : unsubscribeStmt(db, member.email)).run();
     return Response.json({ emailUpdates: body.emailUpdates }, { headers: noStore });
+  }
+
+  if (typeof body.email === "string") {
+    const email = normEmail(body.email);
+    if (!validEmail(email)) {
+      return Response.json({ error: "Enter a valid email address." }, { status: 400 });
+    }
+    if (email === member.email) {
+      return Response.json({ error: "That's already your email address." }, { status: 400 });
+    }
+    if (!(await checkMemberPassword(db, member.id, String(body.current ?? "")))) {
+      await slowDown();
+      return Response.json({ error: "Your current password isn't right." }, { status: 401 });
+    }
+    const existing = await memberByEmail(db, email);
+    if (existing && existing.id !== member.id) {
+      return Response.json({ error: "There's already an account with that email." }, { status: 409 });
+    }
+    const wasSubscribed = await isSubscribed(db, member.email);
+    try {
+      await db.batch([
+        db.prepare("UPDATE members SET email = ?2 WHERE id = ?1").bind(member.id, email),
+        ...(wasSubscribed
+          ? [
+              subscribeStmt(db, email, member.name, "study"),
+              db.prepare("DELETE FROM email_list WHERE email = ?1").bind(member.email),
+            ]
+          : []),
+        db.prepare("DELETE FROM member_sessions WHERE member_id = ?1").bind(member.id),
+        db.prepare("UPDATE member_resets SET used_at = ?2 WHERE member_id = ?1 AND used_at IS NULL").bind(member.id, Date.now()),
+      ]);
+    } catch (e) {
+      if (String(e).toLowerCase().includes("unique")) {
+        return Response.json({ error: "There's already an account with that email." }, { status: 409 });
+      }
+      throw e;
+    }
+    const token = await createMemberSession(db, member.id);
+    return Response.json(
+      { member: { ...member, email } },
+      { headers: { "set-cookie": memberCookie(token), ...noStore } },
+    );
   }
 
   if (typeof body.password === "string") {

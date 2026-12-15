@@ -251,7 +251,14 @@ export default function TheStudyPage() {
               </>
             )}
           </div>
-          {me?.member && <p className="mt-4 text-sm text-white/55">Welcome back, {me.member.name.split(" ")[0]}.</p>}
+          {me?.member && (
+            <p className="mt-4 text-sm text-white/55">
+              Welcome back, {me.member.name.split(" ")[0]}.{" "}
+              <a href="/study/account#login" className="underline hover:text-white transition-colors">
+                Change email or password
+              </a>
+            </p>
+          )}
         </motion.div>
       </section>
 

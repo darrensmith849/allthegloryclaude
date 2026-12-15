@@ -24,6 +24,10 @@ function Account() {
   const me = useMe();
   const [name, setName] = useState(me.member?.name ?? "");
   const [nameSaved, setNameSaved] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailPassword, setEmailPassword] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailMsg, setEmailMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -54,6 +58,36 @@ function Account() {
       window.setTimeout(() => setNameSaved(false), 2500);
     } catch (e) {
       alert(e instanceof Error ? e.message : "Couldn't save that.");
+    }
+  }
+
+  async function changeEmail(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = newEmail.trim().toLowerCase();
+    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setEmailMsg({ ok: false, text: "Enter a valid email address." });
+      return;
+    }
+    if (cleaned === me.member?.email) {
+      setEmailMsg({ ok: false, text: "That's already your email address." });
+      return;
+    }
+    if (!emailPassword) {
+      setEmailMsg({ ok: false, text: "Enter your current password to confirm." });
+      return;
+    }
+    setEmailBusy(true);
+    setEmailMsg(null);
+    try {
+      await call("PATCH", { email: cleaned, current: emailPassword });
+      await me.refresh();
+      setNewEmail("");
+      setEmailPassword("");
+      setEmailMsg({ ok: true, text: `✓ Email changed to ${cleaned}. Use it next time you log in.` });
+    } catch (err) {
+      setEmailMsg({ ok: false, text: err instanceof Error ? err.message : "Couldn't change it." });
+    } finally {
+      setEmailBusy(false);
     }
   }
 
@@ -163,6 +197,41 @@ function Account() {
               {nameSaved && <span className="dash-word-hint">Saved ✓</span>}
             </div>
           </Panel>
+
+          <div className="mt-[18px]" id="login">
+            <Panel eyebrow="Login" title="Change email">
+              <p className="dash-word-hint mb-3">
+                Current login email: <strong>{me.member?.email}</strong>. Your journal, notes and progress stay untouched.
+              </p>
+              <form onSubmit={changeEmail} className="flex flex-col gap-2">
+                <input
+                  type="email"
+                  className="dash-input"
+                  placeholder="New email address"
+                  autoComplete="email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  required
+                />
+                <PasswordInput
+                  className="dash-input"
+                  placeholder="Current password"
+                  autoComplete="current-password"
+                  value={emailPassword}
+                  onChange={(e) => setEmailPassword(e.target.value)}
+                  required
+                />
+                <div className="flex items-center gap-3 flex-wrap mt-1">
+                  <button type="submit" className="dash-btn dash-btn-primary" disabled={emailBusy}>
+                    {emailBusy ? "Saving…" : "Change email"}
+                  </button>
+                  {emailMsg && (
+                    <span className={emailMsg.ok ? "dash-word-hint" : "text-[12.5px] text-[#f1a07d]"}>{emailMsg.text}</span>
+                  )}
+                </div>
+              </form>
+            </Panel>
+          </div>
 
           <div className="mt-[18px]">
             <Panel eyebrow="Security" title="Change password">
