@@ -23,6 +23,7 @@ import {
   PrivateEntrance,
   QueryModal,
   Reveal,
+  ScrollProgressBar,
 } from "./components";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -50,6 +51,16 @@ export default function JustPfpPage() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Lock background page scroll whenever an overlay/modal is open
+  useEffect(() => {
+    const locked =
+      entranceOpen || mobileMenu || archiveOpen || queryOpen || !!selectedArtwork || !!selectedChapter;
+    document.body.style.overflow = locked ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [entranceOpen, mobileMenu, archiveOpen, queryOpen, selectedArtwork, selectedChapter]);
 
   // Global ⌘K / Ctrl+K shortcut for the gallery index
   useEffect(() => {
@@ -93,6 +104,7 @@ export default function JustPfpPage() {
 
       {/* 2. Fixed Frosted Header */}
       <header className={`jpfp-header ${scrolled ? "is-scrolled" : ""}`}>
+        <ScrollProgressBar />
         <div className="jpfp-wrap jpfp-header-inner">
           <button
             type="button"
@@ -963,12 +975,12 @@ export default function JustPfpPage() {
               <JourneySpine containerRef={hederaJourneyRef} waves={4} />
 
               {/* Right 4-step glowing node milestones */}
-              <div className="space-y-16">
+              <div className="space-y-14 sm:space-y-16 jpfp-mobile-timeline">
                 {HEDERA_STEPS.map((step, idx) => (
-                  <Reveal key={step.number} delay={idx * 0.06}>
+                  <Reveal key={step.number} delay={idx * 0.06} className="relative">
                     <div className="flex items-center gap-3.5">
-                      <span className="jpfp-node-dot" aria-hidden="true" />
-                      <span className="jpfp-mono text-xs tracking-[0.28em] text-[#d9b678]">
+                      <span className="jpfp-node-dot jpfp-mobile-timeline-dot" aria-hidden="true" />
+                      <span className="jpfp-mono text-xs tracking-[0.28em] text-[#e4c48a]">
                         {step.number}
                       </span>
                     </div>

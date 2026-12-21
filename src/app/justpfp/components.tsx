@@ -132,6 +132,22 @@ export function JourneySpine({
 }
 
 /* ==========================================================================
+   SCROLL PROGRESS BAR — Whisper-thin gold hairline along fixed header bottom
+   ========================================================================== */
+export function ScrollProgressBar() {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 160,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  if (reduce) return null;
+  return <motion.div className="jpfp-progress-bar" style={{ scaleX }} aria-hidden="true" />;
+}
+
+/* ==========================================================================
    REVEAL — smooth viewport-triggered editorial entrance
    ========================================================================== */
 export function Reveal({
@@ -403,14 +419,25 @@ export function ArtworkModal({
 }) {
   const reduce = useReducedMotion();
 
+  const currentIdx = artwork ? ARTWORKS.findIndex((a) => a.id === artwork.id) : -1;
+
+  const stepArtwork = (dir: -1 | 1) => {
+    if (currentIdx === -1) return;
+    const nextIdx = (currentIdx + dir + ARTWORKS.length) % ARTWORKS.length;
+    onSelect(ARTWORKS[nextIdx]);
+  };
+
   useEffect(() => {
     if (!artwork) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") stepArtwork(-1);
+      if (e.key === "ArrowRight") stepArtwork(1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [artwork, onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artwork, currentIdx, onClose]);
 
   const pickRandom = () => {
     if (!artwork) return;
@@ -441,16 +468,33 @@ export function ArtworkModal({
             onClick={(e) => e.stopPropagation()}
             className="jpfp-modal-panel"
           >
-            {/* Top bar */}
-            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-white/[0.08]">
-              <div className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#989288]">
-                The JPFP Collection / Artwork Catalogue
+            {/* Sticky top bar */}
+            <div className="sticky top-0 z-10 bg-[#0a1b2d]/95 backdrop-blur-md flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 border-b border-white/[0.1]">
+              <div className="jpfp-mono text-[10px] uppercase tracking-[0.22em] text-[#d4e0ec]/70 truncate">
+                {currentIdx >= 0 ? `${currentIdx + 1} / ${ARTWORKS.length} · ` : ""}
+                Artwork Catalogue
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => stepArtwork(-1)}
+                  aria-label="Previous artwork"
+                  className="jpfp-cmd-btn px-2.5"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepArtwork(1)}
+                  aria-label="Next artwork"
+                  className="jpfp-cmd-btn px-2.5"
+                >
+                  →
+                </button>
                 <button
                   type="button"
                   onClick={pickRandom}
-                  className="jpfp-cmd-btn"
+                  className="jpfp-cmd-btn hidden sm:inline-flex"
                 >
                   Surprise me again
                 </button>
@@ -850,9 +894,9 @@ export function ChapterModal({
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.35, ease: EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="jpfp-modal-panel p-6 sm:p-10"
+            className="jpfp-modal-panel"
           >
-            <div className="flex items-center justify-between gap-4 pb-5 border-b border-white/[0.1]">
+            <div className="sticky top-0 z-10 bg-[#0a1b2d]/95 backdrop-blur-md flex items-center justify-between gap-4 px-6 sm:px-10 py-4 border-b border-white/[0.1]">
               <div
                 className="jpfp-mono text-[11px] uppercase tracking-[0.28em]"
                 style={{ color: chapter.accent }}
@@ -863,13 +907,14 @@ export function ChapterModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="jpfp-cmd-btn px-2.5"
+                className="jpfp-cmd-btn px-3"
               >
-                ✕
+                Close ✕
               </button>
             </div>
 
-            <div className="mt-7 max-w-2xl">
+            <div className="p-6 sm:p-10">
+            <div className="max-w-2xl">
               <h3 className="jpfp-h2">{chapter.storyHeading}</h3>
               {chapter.storySubtitle && (
                 <p className="jpfp-serif italic text-2xl text-[#d4e0ec]/70 mt-2">
@@ -905,6 +950,7 @@ export function ChapterModal({
                   />
                 );
               })}
+            </div>
             </div>
           </motion.div>
         </motion.div>
