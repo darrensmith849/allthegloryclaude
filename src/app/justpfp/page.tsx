@@ -52,6 +52,19 @@ export default function JustPfpPage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Ensure dark root canvas + dark native scrollbar gutter (prevents white right-edge flash)
+  useEffect(() => {
+    const html = document.documentElement;
+    const prevBg = html.style.backgroundColor;
+    const prevScheme = html.style.colorScheme;
+    html.style.backgroundColor = "#04070d";
+    html.style.colorScheme = "dark";
+    return () => {
+      html.style.backgroundColor = prevBg;
+      html.style.colorScheme = prevScheme;
+    };
+  }, []);
+
   // Lock background page scroll whenever an overlay/modal is open
   useEffect(() => {
     const locked =
