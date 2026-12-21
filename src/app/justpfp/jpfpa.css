@@ -1,0 +1,825 @@
+/* ==========================================================================
+   /justpfp — Just PFP Art — The Premium Gallery
+   Scoped strictly to .jpfp so zero styles leak into All The Glory.
+   Design synthesis:
+     - Original JPFP editorial voice (Cormorant Garamond + Inter + warm ivory)
+     - Slabhead precision (frosted glass chrome, 1px L-bracket specimen framing,
+       tabular metadata, ⌘K query terminal)
+     - weareheroes.one & snig.digital (diffused halos, orbital geometry,
+       generous gallery negative space, choreographed line-rise motion)
+   ========================================================================== */
+
+.jpfp {
+  --bg: #070709;
+  --bg-elevated: #0d0d10;
+  --bg-card: #121216;
+  --ink: #f3efe6;
+  --ink-soft: rgba(243, 239, 230, 0.74);
+  --muted: #989288;
+  --faint: #5e5a53;
+  --line: rgba(243, 239, 230, 0.085);
+  --line-strong: rgba(243, 239, 230, 0.18);
+  --gold: #d9b678;
+  --gold-soft: rgba(217, 182, 120, 0.14);
+  --aura-amber: #f2b84b;
+  --aura-pink: #e8569c;
+  --aura-violet: #7c5ce6;
+  --pad: clamp(1.25rem, 5vw, 4.75rem);
+  --wrap: 1320px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-curtain: cubic-bezier(0.77, 0, 0.175, 1);
+
+  position: relative;
+  min-height: 100svh;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--jpfp-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 400;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+.jpfp *,
+.jpfp *::before,
+.jpfp *::after {
+  box-sizing: border-box;
+}
+
+.jpfp ::selection {
+  background: rgba(217, 182, 120, 0.28);
+  color: var(--ink);
+}
+
+.jpfp a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.jpfp img,
+.jpfp video {
+  display: block;
+  max-width: 100%;
+}
+
+/* Container */
+.jpfp-wrap {
+  width: 100%;
+  max-width: calc(var(--wrap) + var(--pad) * 2);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.jpfp-narrow {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+/* Typography system */
+.jpfp-serif {
+  font-family: var(--jpfp-serif), Georgia, "Times New Roman", serif;
+}
+
+.jpfp-mono {
+  font-family: var(--jpfp-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.jpfp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--jpfp-mono), monospace;
+  font-size: 0.69rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.jpfp-eyebrow-rule {
+  display: inline-block;
+  width: 1.75rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+.jpfp-h1 {
+  font-family: var(--jpfp-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(3.35rem, 7.6vw, 6.9rem);
+  line-height: 0.92;
+  letter-spacing: -0.024em;
+  color: var(--ink);
+}
+
+.jpfp-h2 {
+  font-family: var(--jpfp-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.35rem, 4.9vw, 4.35rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.jpfp-h3 {
+  font-family: var(--jpfp-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.65rem, 2.8vw, 2.4rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.jpfp-body {
+  font-size: clamp(0.98rem, 1.12vw, 1.08rem);
+  line-height: 1.82;
+  color: var(--ink-soft);
+  max-width: 54ch;
+}
+
+.jpfp-lead {
+  font-family: var(--jpfp-serif), Georgia, serif;
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  line-height: 1.48;
+  color: rgba(243, 239, 230, 0.88);
+  font-weight: 400;
+}
+
+/* Section rhythm & architectural dividers */
+.jpfp-section {
+  position: relative;
+  padding-block: clamp(5.5rem, 11vw, 10rem);
+}
+
+.jpfp-section-tight {
+  position: relative;
+  padding-block: clamp(4rem, 8vw, 7rem);
+}
+
+.jpfp-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line-strong) 18%, var(--line-strong) 82%, transparent);
+}
+
+/* Ambient gallery atmosphere */
+.jpfp-atmosphere {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 68% 50% at 50% 0%, rgba(243, 239, 230, 0.04), transparent 72%),
+    radial-gradient(ellipse 46% 36% at 82% 24%, rgba(232, 86, 156, 0.045), transparent 72%),
+    radial-gradient(ellipse 44% 38% at 15% 68%, rgba(217, 182, 120, 0.035), transparent 74%);
+}
+
+/* ==========================================================================
+   PRIVATE ENTRANCE (Split-Curtain Gallery Gate)
+   ========================================================================== */
+.jpfp-entrance {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.jpfp-entrance.is-done {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.jpfp-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.2%;
+  background: #040405;
+  transition: transform 1.15s var(--ease-curtain);
+  will-change: transform;
+}
+
+.jpfp-curtain-left {
+  left: 0;
+  border-right: 1px solid rgba(243, 239, 230, 0.07);
+}
+
+.jpfp-curtain-right {
+  right: 0;
+  border-left: 1px solid rgba(243, 239, 230, 0.07);
+}
+
+.jpfp-entrance.is-opening .jpfp-curtain-left {
+  transform: translateX(-101%);
+}
+
+.jpfp-entrance.is-opening .jpfp-curtain-right {
+  transform: translateX(101%);
+}
+
+.jpfp-entrance-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(46% 42% at 50% 48%, rgba(217, 182, 120, 0.07), transparent 72%);
+  transition: opacity 0.6s var(--ease);
+}
+
+.jpfp-entrance.is-opening .jpfp-entrance-glow,
+.jpfp-entrance.is-opening .jpfp-entrance-card {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.jpfp-entrance-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(2.5rem, 6vw, 4.5rem) clamp(2rem, 6vw, 5rem);
+  transition: opacity 0.55s var(--ease), transform 0.65s var(--ease);
+}
+
+.jpfp-entrance-title {
+  font-family: var(--jpfp-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(2.55rem, 6.2vw, 4.5rem);
+  letter-spacing: 0.14em;
+  line-height: 1.04;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+
+.jpfp-entrance-sub {
+  margin-top: 1.15rem;
+  font-family: var(--jpfp-mono), monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.jpfp-entrance-btn {
+  margin-top: 3rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.9rem 1.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 239, 230, 0.22);
+  background: rgba(243, 239, 230, 0.03);
+  color: var(--ink);
+  font-family: var(--jpfp-mono), monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 0 42px 0 rgba(217, 182, 120, 0.12);
+  transition: transform 0.35s var(--ease), border-color 0.35s, background 0.35s, box-shadow 0.35s;
+}
+
+.jpfp-entrance-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(217, 182, 120, 0.55);
+  background: rgba(217, 182, 120, 0.08);
+  box-shadow: 0 0 56px 4px rgba(217, 182, 120, 0.22);
+}
+
+/* ==========================================================================
+   HEADER (Slabhead Frosted Chrome)
+   ========================================================================== */
+.jpfp-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 80;
+  border-bottom: 1px solid transparent;
+  transition: background 0.35s var(--ease), border-color 0.35s var(--ease), backdrop-filter 0.35s;
+}
+
+.jpfp-header.is-scrolled {
+  background: rgba(7, 7, 9, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom-color: var(--line);
+}
+
+.jpfp-header-inner {
+  height: 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.jpfp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.jpfp-brand-mark {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  flex-shrink: 0;
+}
+
+.jpfp-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.jpfp-brand-text {
+  font-family: var(--jpfp-serif), Georgia, serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.jpfp-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.25rem, 2.5vw, 2.4rem);
+}
+
+.jpfp-nav-link {
+  position: relative;
+  font-family: var(--jpfp-mono), monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.25s var(--ease);
+  background: none;
+  border: none;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.jpfp-nav-link:hover {
+  color: var(--ink);
+}
+
+.jpfp-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.3s var(--ease);
+}
+
+.jpfp-nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+.jpfp-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(243, 239, 230, 0.03);
+  color: var(--muted);
+  font-family: var(--jpfp-mono), monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: border-color 0.25s, color 0.25s, background 0.25s;
+}
+
+.jpfp-cmd-btn:hover {
+  border-color: rgba(217, 182, 120, 0.45);
+  color: var(--ink);
+  background: rgba(217, 182, 120, 0.07);
+}
+
+/* Diffused Halo Pill Buttons (weareheroes.one cue) */
+.jpfp-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.88rem 1.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(243, 239, 230, 0.045);
+  color: var(--ink);
+  font-family: var(--jpfp-mono), monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 0 36px 0 rgba(243, 239, 230, 0.06);
+  transition: transform 0.35s var(--ease), border-color 0.35s, background 0.35s, box-shadow 0.35s;
+}
+
+.jpfp-pill:hover {
+  transform: translateY(-2px);
+  border-color: rgba(217, 182, 120, 0.52);
+  background: rgba(217, 182, 120, 0.1);
+  box-shadow: 0 0 46px 4px rgba(217, 182, 120, 0.18);
+}
+
+.jpfp-pill-primary {
+  border-color: rgba(217, 182, 120, 0.45);
+  background: rgba(217, 182, 120, 0.13);
+  color: #f9ebd0;
+  box-shadow: 0 0 42px 2px rgba(217, 182, 120, 0.2);
+}
+
+.jpfp-pill-primary:hover {
+  background: rgba(217, 182, 120, 0.22);
+  box-shadow: 0 0 58px 8px rgba(217, 182, 120, 0.3);
+}
+
+/* ==========================================================================
+   SLABHEAD SPECIMEN L-BRACKET FRAMING
+   ========================================================================== */
+.jpfp-bracket {
+  position: relative;
+}
+
+.jpfp-bracket::before,
+.jpfp-bracket::after,
+.jpfp-bracket-inner::before,
+.jpfp-bracket-inner::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 4;
+  transition: border-color 0.35s var(--ease), width 0.35s var(--ease), height 0.35s var(--ease);
+}
+
+.jpfp-bracket::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid rgba(243, 239, 230, 0.32);
+  border-left: 1px solid rgba(243, 239, 230, 0.32);
+}
+
+.jpfp-bracket::after {
+  top: -1px;
+  right: -1px;
+  border-top: 1px solid rgba(243, 239, 230, 0.32);
+  border-right: 1px solid rgba(243, 239, 230, 0.32);
+}
+
+.jpfp-bracket-inner::before {
+  bottom: -1px;
+  left: -1px;
+  border-bottom: 1px solid rgba(243, 239, 230, 0.32);
+  border-left: 1px solid rgba(243, 239, 230, 0.32);
+}
+
+.jpfp-bracket-inner::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid rgba(243, 239, 230, 0.32);
+  border-right: 1px solid rgba(243, 239, 230, 0.32);
+}
+
+.jpfp-bracket:hover::before,
+.jpfp-bracket:hover::after,
+.jpfp-bracket:hover .jpfp-bracket-inner::before,
+.jpfp-bracket:hover .jpfp-bracket-inner::after {
+  border-color: var(--gold);
+  width: 16px;
+  height: 16px;
+}
+
+/* ==========================================================================
+   HERO SCENE (Split Editorial + Animated No. 1195 Specimen)
+   ========================================================================== */
+.jpfp-hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 6.5rem;
+  padding-bottom: 3rem;
+}
+
+.jpfp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(2.5rem, 6vw, 5.5rem);
+  align-items: center;
+}
+
+.jpfp-hero-stage {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  margin-inline: auto;
+  perspective: 1400px;
+}
+
+.jpfp-hero-aura {
+  position: absolute;
+  inset: -16%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 42% 28%, rgba(242, 184, 75, 0.24), transparent 52%),
+    radial-gradient(circle at 66% 58%, rgba(232, 86, 156, 0.22), transparent 54%),
+    radial-gradient(circle at 46% 78%, rgba(124, 92, 230, 0.2), transparent 56%);
+  filter: blur(44px);
+  opacity: 0.85;
+  animation: jpfp-aura-breathe 9s ease-in-out infinite;
+}
+
+@keyframes jpfp-aura-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.78; }
+  50% { transform: scale(1.06); opacity: 0.95; }
+}
+
+.jpfp-hero-plinth {
+  position: relative;
+  border-radius: 16px;
+  padding: 1rem;
+  background: linear-gradient(155deg, rgba(22, 22, 27, 0.92), rgba(10, 10, 13, 0.96));
+  border: 1px solid rgba(243, 239, 230, 0.12);
+  box-shadow:
+    0 50px 100px -30px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: border-color 0.4s var(--ease), box-shadow 0.4s var(--ease);
+}
+
+.jpfp-hero-plinth:hover {
+  border-color: rgba(217, 182, 120, 0.42);
+  box-shadow:
+    0 60px 120px -28px rgba(0, 0, 0, 0.96),
+    0 0 80px -18px rgba(232, 86, 156, 0.28);
+}
+
+.jpfp-hero-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0d1b2a;
+}
+
+.jpfp-hero-media video,
+.jpfp-hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Subtle scanline sheen inspired by Slabhead */
+.jpfp-scanline {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(243, 239, 230, 0.08) 49%,
+    rgba(217, 182, 120, 0.22) 50%,
+    rgba(243, 239, 230, 0.06) 51%,
+    transparent 100%
+  );
+  background-size: 100% 240%;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+
+.jpfp-hero-plinth:hover .jpfp-scanline {
+  opacity: 1;
+  animation: jpfp-scan 2.8s linear infinite;
+}
+
+@keyframes jpfp-scan {
+  0% { background-position: 0% -100%; }
+  100% { background-position: 0% 200%; }
+}
+
+/* Hairline ticker at bottom of hero */
+.jpfp-ticker {
+  margin-top: clamp(3rem, 6vh, 4.5rem);
+  border-block: 1px solid var(--line);
+  overflow: hidden;
+  padding-block: 0.85rem;
+}
+
+.jpfp-ticker-track {
+  display: flex;
+  width: max-content;
+  gap: 2.5rem;
+  animation: jpfp-marquee 38s linear infinite;
+}
+
+.jpfp-ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes jpfp-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ==========================================================================
+   ARTWORK PLATES & GALLERY CARDS
+   ========================================================================== */
+.jpfp-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.45s var(--ease), border-color 0.35s var(--ease), box-shadow 0.45s var(--ease);
+}
+
+.jpfp-plate:hover {
+  transform: translateY(-4px);
+  border-color: rgba(217, 182, 120, 0.36);
+  box-shadow: 0 32px 70px -24px rgba(0, 0, 0, 0.85);
+}
+
+.jpfp-plate-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0a0a0d;
+}
+
+.jpfp-plate-media img,
+.jpfp-plate-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--ease);
+}
+
+.jpfp-plate:hover .jpfp-plate-media img,
+.jpfp-plate:hover .jpfp-plate-media video {
+  transform: scale(1.045);
+}
+
+/* ==========================================================================
+   CHAPTERS HORIZONTAL GALLERY
+   ========================================================================== */
+.jpfp-chapters-rail {
+  display: flex;
+  gap: 1.35rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 239, 230, 0.16) transparent;
+}
+
+.jpfp-chapter-card {
+  flex: 0 0 clamp(270px, 28vw, 330px);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.4s var(--ease), border-color 0.35s var(--ease), background 0.35s;
+}
+
+.jpfp-chapter-card:hover,
+.jpfp-chapter-card.is-active {
+  transform: translateY(-4px);
+  border-color: rgba(217, 182, 120, 0.45);
+  background: #16161b;
+}
+
+/* ==========================================================================
+   ORBITAL RING MOTIF (weareheroes.one cue for The Art of Collecting)
+   ========================================================================== */
+.jpfp-orbital {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.jpfp-orbital-rings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(88vw, 680px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.jpfp-orbital-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 239, 230, 0.06);
+}
+
+.jpfp-orbital-ring.r2 {
+  inset: 11%;
+  border-style: dashed;
+  border-color: rgba(217, 182, 120, 0.14);
+  animation: jpfp-spin 72s linear infinite;
+}
+
+.jpfp-orbital-ring.r3 {
+  inset: 24%;
+  border-color: rgba(243, 239, 230, 0.045);
+}
+
+@keyframes jpfp-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   MODALS (Artwork Catalogue & ⌘K Query Terminal)
+   ========================================================================== */
+.jpfp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: rgba(4, 4, 6, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.jpfp-modal-panel {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
+  max-height: 90svh;
+  overflow-y: auto;
+  background: #0e0e12;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  box-shadow: 0 50px 120px -20px rgba(0, 0, 0, 0.95);
+}
+
+/* ==========================================================================
+   RESPONSIVE & REDUCED MOTION
+   ========================================================================== */
+@media (max-width: 960px) {
+  .jpfp-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+  .jpfp-hero-stage {
+    max-width: 440px;
+  }
+  .jpfp-nav-desktop {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jpfp-hero-aura,
+  .jpfp-ticker-track,
+  .jpfp-orbital-ring.r2,
+  .jpfp-scanline {
+    animation: none !important;
+  }
+  .jpfp-curtain {
+    transition-duration: 0.01ms !important;
+  }
+}

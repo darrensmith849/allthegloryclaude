@@ -34,7 +34,7 @@ export default function CommandPalette() {
   const reduce = useReducedMotion();
   // /press is the unlisted press-kit landing - visitors shouldn't be
   // able to ⌘K their way into the rest of the site from there.
-  const isPress = pathname?.startsWith("/press") ?? false;
+  const isPress = (pathname?.startsWith("/press") || pathname?.startsWith("/justpfp")) ?? false;
   // The private dashboard has its own ⌘K palette - stand down there so the
   // two don't open on top of each other and fight over focus.
   const isDashboard = pathname?.startsWith("/dashboard") ?? false;

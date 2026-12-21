@@ -48,7 +48,7 @@ export default function PageViewTracker() {
       setTrackingOptOut(true);
       return;
     }
-    if (pathname.startsWith("/api")) return;
+    if (pathname.startsWith("/api") || pathname.startsWith("/justpfp")) return;
     if (isTrackingOptedOut()) return;
 
     let sid = "";

@@ -28,7 +28,7 @@ export default function SiteFooter() {
   // landing meant to read as a standalone share link. Neither gets
   // the public marketing footer.
   const isDashboard = (pathname?.startsWith("/dashboard") || pathname?.startsWith("/study") || pathname?.startsWith("/money-tracker")) ?? false;
-  const isPress = (pathname?.startsWith("/press") || pathname?.startsWith("/daniel-jenkins") || pathname?.startsWith("/websites")) ?? false;
+  const isPress = (pathname?.startsWith("/press") || pathname?.startsWith("/daniel-jenkins") || pathname?.startsWith("/websites") || pathname?.startsWith("/justpfp")) ?? false;
 
   useEffect(() => {
     setInView(false);
