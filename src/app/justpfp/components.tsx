@@ -14,18 +14,11 @@ import { ARTWORKS, ARTWORK_MAP, CHAPTERS, HEDERA_TOKEN_ID, type Artwork, type Ch
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ==========================================================================
-   GALLERY BACKDROP — Matte architectural museum obsidian + subtle rails + grain
+   GALLERY BACKDROP — Clean No. 1195 cobalt-blue vignette (NO lines, NO stars)
    ========================================================================== */
 export function GalleryBackdrop() {
   return (
     <div className="jpfp-backdrop" aria-hidden="true">
-      <div className="jpfp-backdrop-rails">
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="jpfp-backdrop-grain" />
       <div className="jpfp-backdrop-vignette" />
     </div>
   );

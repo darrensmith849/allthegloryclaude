@@ -4,17 +4,17 @@
    ========================================================================== */
 
 .jpfp {
-  --bg: #08090c;
-  --bg-deep: #050608;
-  --bg-elevated: rgba(14, 15, 19, 0.82);
-  --bg-card: rgba(12, 13, 17, 0.72);
+  --bg: #0c2238;
+  --bg-deep: #071524;
+  --bg-elevated: rgba(11, 29, 48, 0.72);
+  --bg-card: rgba(9, 24, 40, 0.62);
   --ink: #f4f0e8;
-  --ink-soft: rgba(244, 240, 232, 0.74);
-  --muted: rgba(200, 196, 188, 0.62);
-  --faint: rgba(168, 164, 156, 0.42);
-  --line: rgba(244, 240, 232, 0.085);
-  --line-strong: rgba(244, 240, 232, 0.17);
-  --gold: #d9bc86;
+  --ink-soft: rgba(244, 240, 232, 0.78);
+  --muted: rgba(212, 224, 236, 0.68);
+  --faint: rgba(188, 206, 224, 0.44);
+  --line: rgba(244, 240, 232, 0.11);
+  --line-strong: rgba(244, 240, 232, 0.22);
+  --gold: #e4c48a;
   --pad: clamp(1.25rem, 4.5vw, 4.5rem);
   --wrap: 1380px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -157,56 +157,24 @@
 }
 
 /* ==========================================================================
-   MATTE MUSEUM-GALLERY BACKDROP
-   Silent architectural obsidian + warm overhead gallery illumination +
-   whisper-thin vertical gallery column rails + tactile archival grain.
-   The artwork itself provides all the colour in the room.
+   COBALT-SLATE GALLERY BACKDROP (Clean No. 1195 blue vignette, NO lines/stars)
    ========================================================================== */
 .jpfp-backdrop {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  overflow: hidden;
   background:
-    radial-gradient(ellipse 74% 48% at 50% -6%, rgba(244, 238, 226, 0.068) 0%, transparent 68%),
-    radial-gradient(ellipse 52% 40% at 50% 44%, rgba(196, 186, 168, 0.028) 0%, transparent 72%),
-    linear-gradient(180deg, #0b0c10 0%, #08090c 48%, #050608 100%);
-}
-
-.jpfp-backdrop-rails {
-  position: absolute;
-  inset: 0;
-  max-width: calc(var(--wrap) + var(--pad) * 2);
-  margin-inline: auto;
-  padding-inline: var(--pad);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-
-.jpfp-backdrop-rails span {
-  border-left: 1px solid rgba(244, 240, 232, 0.028);
-}
-
-.jpfp-backdrop-rails span:last-child {
-  border-right: 1px solid rgba(244, 240, 232, 0.028);
-}
-
-.jpfp-backdrop-grain {
-  position: absolute;
-  inset: 0;
-  opacity: 0.032;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+    radial-gradient(ellipse 76% 62% at 50% 24%, #20527d 0%, #15395a 40%, #0b2035 76%, #071422 100%);
 }
 
 .jpfp-backdrop-vignette {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 82% 76% at 50% 42%,
+    ellipse 84% 78% at 50% 42%,
     transparent 34%,
-    rgba(2, 3, 5, 0.72) 100%
+    rgba(4, 12, 22, 0.62) 100%
   );
 }
 
@@ -329,7 +297,7 @@
 }
 
 .jpfp-header.is-scrolled {
-  background: rgba(7, 10, 16, 0.82);
+  background: rgba(8, 22, 37, 0.82);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom-color: var(--line);
@@ -596,9 +564,9 @@
   position: relative;
   border-radius: 14px;
   padding: 0.75rem;
-  background: rgba(12, 13, 17, 0.84);
-  border: 1px solid rgba(244, 240, 232, 0.14);
-  box-shadow: 0 50px 100px -30px rgba(0, 0, 0, 0.9);
+  background: rgba(8, 22, 37, 0.65);
+  border: 1px solid rgba(244, 240, 232, 0.16);
+  box-shadow: 0 50px 100px -30px rgba(3, 10, 18, 0.85);
   cursor: pointer;
   transform-style: preserve-3d;
   transition: border-color 0.4s var(--ease), box-shadow 0.4s var(--ease);
@@ -878,7 +846,7 @@
   max-width: 980px;
   max-height: 90svh;
   overflow-y: auto;
-  background: #0d0e12;
+  background: #0a1b2d;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
   box-shadow: 0 50px 120px -20px rgba(0, 0, 0, 0.95);
