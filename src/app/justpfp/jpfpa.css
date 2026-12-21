@@ -313,7 +313,7 @@
   right: 0;
   bottom: -1px;
   height: 1.5px;
-  background: linear-gradient(90deg, rgba(228, 196, 138, 0.35), var(--gold));
+  background: linear-gradient(90deg, rgba(28, 72, 114, 0.45), #2d6ea3);
   transform-origin: 0% 50%;
   pointer-events: none;
 }
