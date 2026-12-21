@@ -1,10 +1,192 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { ARTWORKS, CHAPTERS, HEDERA_TOKEN_ID, type Artwork } from "./data";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+/* Deterministic starfield coordinates so SSR and client match identically */
+const STARS = [
+  { x: 6, y: 8, r: 0.9, o: 0.5 }, { x: 14, y: 19, r: 1.2, o: 0.35 }, { x: 22, y: 6, r: 0.8, o: 0.45 },
+  { x: 31, y: 14, r: 1.1, o: 0.6 }, { x: 42, y: 9, r: 0.8, o: 0.3 }, { x: 54, y: 18, r: 1.0, o: 0.4 },
+  { x: 66, y: 7, r: 1.3, o: 0.55 }, { x: 74, y: 15, r: 0.9, o: 0.4 }, { x: 83, y: 11, r: 1.1, o: 0.65 },
+  { x: 92, y: 20, r: 0.8, o: 0.45 }, { x: 8, y: 34, r: 1.1, o: 0.4 }, { x: 19, y: 42, r: 0.8, o: 0.5 },
+  { x: 29, y: 31, r: 1.0, o: 0.35 }, { x: 38, y: 48, r: 1.2, o: 0.5 }, { x: 51, y: 37, r: 0.8, o: 0.3 },
+  { x: 63, y: 28, r: 1.1, o: 0.55 }, { x: 71, y: 41, r: 0.9, o: 0.45 }, { x: 85, y: 33, r: 1.3, o: 0.6 },
+  { x: 94, y: 46, r: 0.9, o: 0.4 }, { x: 11, y: 61, r: 0.8, o: 0.5 }, { x: 24, y: 57, r: 1.2, o: 0.45 },
+  { x: 35, y: 68, r: 0.9, o: 0.35 }, { x: 47, y: 62, r: 1.1, o: 0.55 }, { x: 58, y: 71, r: 0.8, o: 0.4 },
+  { x: 69, y: 59, r: 1.2, o: 0.6 }, { x: 79, y: 66, r: 0.9, o: 0.45 }, { x: 89, y: 58, r: 1.0, o: 0.5 },
+  { x: 7, y: 82, r: 1.0, o: 0.45 }, { x: 18, y: 89, r: 1.2, o: 0.55 }, { x: 33, y: 84, r: 0.8, o: 0.35 },
+  { x: 46, y: 91, r: 1.1, o: 0.5 }, { x: 61, y: 83, r: 0.9, o: 0.45 }, { x: 73, y: 92, r: 1.3, o: 0.6 },
+  { x: 86, y: 85, r: 0.8, o: 0.4 }, { x: 95, y: 79, r: 1.1, o: 0.55 },
+  /* Subtle constellation cluster upper-right (weareheroes.one motif) */
+  { x: 67, y: 18, r: 1.4, o: 0.55 }, { x: 70, y: 21, r: 1.1, o: 0.4 }, { x: 65, y: 23, r: 1.2, o: 0.5 },
+  { x: 72, y: 17, r: 0.9, o: 0.45 }, { x: 75, y: 22, r: 1.3, o: 0.55 }, { x: 68, y: 26, r: 1.0, o: 0.35 },
+];
+
+const GLINTS = [
+  { x: 37, y: 16 },
+  { x: 76, y: 14 },
+  { x: 16, y: 64 },
+  { x: 84, y: 74 },
+];
+
+/* ==========================================================================
+   GALLERY BACKDROP — Living midnight starfield + gentle scroll parallax
+   ========================================================================== */
+export function GalleryBackdrop() {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const starY = useTransform(scrollYProgress, [0, 1], ["0%", "-6%"]);
+
+  return (
+    <div className="jpfp-backdrop" aria-hidden="true">
+      <motion.svg
+        style={reduce ? undefined : { y: starY }}
+        viewBox="0 0 100 100"
+        preserveAspectRatio="xMidYMid slice"
+        className="jpfp-stars-svg"
+      >
+        {STARS.map((s, i) => (
+          <circle
+            key={i}
+            cx={s.x}
+            cy={s.y}
+            r={s.r * 0.085}
+            fill={i % 5 === 0 ? "#d9b678" : "#f3efe6"}
+            opacity={s.o}
+          />
+        ))}
+        {GLINTS.map((g, i) => (
+          <g key={`glint-${i}`} opacity={0.35} stroke="#f3efe6" strokeWidth={0.055}>
+            <line x1={g.x - 0.55} y1={g.y} x2={g.x + 0.55} y2={g.y} />
+            <line x1={g.x} y1={g.y - 0.55} x2={g.x} y2={g.y + 0.55} />
+          </g>
+        ))}
+      </motion.svg>
+      <div className="jpfp-backdrop-vignette" />
+    </div>
+  );
+}
+
+/* ==========================================================================
+   JOURNEY SPINE — Scroll-drawn dotted S-curve with glowing traveller dot
+   ========================================================================== */
+export function JourneySpine({
+  containerRef,
+  waves = 5,
+}: {
+  containerRef: React.RefObject<HTMLElement | null>;
+  waves?: number;
+}) {
+  const reduce = useReducedMotion();
+  const pathRef = useRef<SVGPathElement>(null);
+  const [dotPos, setDotPos] = useState({ x: 48, y: 0 });
+  const [clipHeight, setClipHeight] = useState(0);
+
+  const viewHeight = waves * 320;
+  const pathD = useMemo(() => {
+    let d = "M 48 0";
+    for (let i = 0; i < waves; i++) {
+      const y0 = i * 320;
+      const dir = i % 2 === 0 ? 1 : -1;
+      const cx1 = 48 + dir * 30;
+      const cx2 = 48 - dir * 30;
+      d += ` C ${cx1} ${y0 + 105}, ${cx2} ${y0 + 215}, 48 ${y0 + 320}`;
+    }
+    return d;
+  }, [waves]);
+
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start 65%", "end 70%"],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 26,
+    mass: 0.5,
+  });
+
+  useMotionValueEvent(smoothProgress, "change", (latest) => {
+    const p = Math.max(0, Math.min(1, latest));
+    const el = pathRef.current;
+    if (!el) return;
+    try {
+      const len = el.getTotalLength();
+      const pt = el.getPointAtLength(p * len);
+      setDotPos({ x: pt.x, y: pt.y });
+      setClipHeight(pt.y);
+    } catch {
+      /* SVG not yet measured */
+    }
+  });
+
+  useEffect(() => {
+    if (reduce) {
+      setClipHeight(viewHeight);
+      setDotPos({ x: 48, y: viewHeight * 0.5 });
+    }
+  }, [reduce, viewHeight]);
+
+  const clipId = `jpfp-spine-clip-${waves}`;
+
+  return (
+    <div className="jpfp-spine-col" aria-hidden="true">
+      <svg
+        viewBox={`0 0 96 ${viewHeight}`}
+        preserveAspectRatio="none"
+        className="w-24 h-full overflow-visible"
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <rect x="0" y="0" width="96" height={Math.max(0, clipHeight)} />
+          </clipPath>
+          <radialGradient id="jpfp-dot-halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+            <stop offset="35%" stopColor="#f3efe6" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#d9b678" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Faint full dotted guide curve */}
+        <path
+          ref={pathRef}
+          d={pathD}
+          fill="none"
+          stroke="rgba(243, 239, 230, 0.16)"
+          strokeWidth="1.25"
+          strokeDasharray="2 7"
+          strokeLinecap="round"
+        />
+
+        {/* Scroll-illuminated active dotted curve */}
+        <path
+          d={pathD}
+          fill="none"
+          stroke="rgba(243, 239, 230, 0.72)"
+          strokeWidth="1.35"
+          strokeDasharray="2 7"
+          strokeLinecap="round"
+          clipPath={`url(#${clipId})`}
+        />
+
+        {/* Luminous traveller dot */}
+        <circle cx={dotPos.x} cy={dotPos.y} r="13" fill="url(#jpfp-dot-halo)" />
+        <circle cx={dotPos.x} cy={dotPos.y} r="3.4" fill="#ffffff" />
+      </svg>
+    </div>
+  );
+}
 
 /* ==========================================================================
    REVEAL — smooth viewport-triggered editorial entrance

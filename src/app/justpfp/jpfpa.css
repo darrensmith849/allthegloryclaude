@@ -3,24 +3,26 @@
    Scoped strictly to .jpfp so zero styles leak into All The Glory.
    Design synthesis:
      - Original JPFP editorial voice (Cormorant Garamond + Inter + warm ivory)
+     - weareheroes.one atmosphere (midnight starfield depth, scroll-drawn
+       dotted S-curve spine with glowing node dots, diffused radial halo CTAs,
+       sticky-left / flowing-right journey cadence)
      - Slabhead precision (frosted glass chrome, 1px L-bracket specimen framing,
        tabular metadata, ⌘K query terminal)
-     - weareheroes.one & snig.digital (diffused halos, orbital geometry,
-       generous gallery negative space, choreographed line-rise motion)
    ========================================================================== */
 
 .jpfp {
-  --bg: #070709;
-  --bg-elevated: #0d0d10;
-  --bg-card: #121216;
+  --bg: #080b10;
+  --bg-deep: #05070a;
+  --bg-elevated: #0d1219;
+  --bg-card: rgba(15, 20, 28, 0.72);
   --ink: #f3efe6;
   --ink-soft: rgba(243, 239, 230, 0.74);
-  --muted: #989288;
-  --faint: #5e5a53;
+  --muted: #939aa4;
+  --faint: #59616c;
   --line: rgba(243, 239, 230, 0.085);
-  --line-strong: rgba(243, 239, 230, 0.18);
+  --line-strong: rgba(243, 239, 230, 0.17);
   --gold: #d9b678;
-  --gold-soft: rgba(217, 182, 120, 0.14);
+  --gold-soft: rgba(217, 182, 120, 0.15);
   --aura-amber: #f2b84b;
   --aura-pink: #e8569c;
   --aura-violet: #7c5ce6;
@@ -91,7 +93,7 @@
   align-items: center;
   gap: 0.75rem;
   font-family: var(--jpfp-mono), monospace;
-  font-size: 0.69rem;
+  font-size: 0.68rem;
   font-weight: 500;
   letter-spacing: 0.28em;
   text-transform: uppercase;
@@ -108,7 +110,7 @@
 .jpfp-h1 {
   font-family: var(--jpfp-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(3.35rem, 7.6vw, 6.9rem);
+  font-size: clamp(3.4rem, 7.6vw, 6.9rem);
   line-height: 0.92;
   letter-spacing: -0.024em;
   color: var(--ink);
@@ -141,9 +143,9 @@
 
 .jpfp-lead {
   font-family: var(--jpfp-serif), Georgia, serif;
-  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  font-size: clamp(1.35rem, 2.2vw, 1.82rem);
   line-height: 1.48;
-  color: rgba(243, 239, 230, 0.88);
+  color: rgba(243, 239, 230, 0.9);
   font-weight: 400;
 }
 
@@ -153,27 +155,51 @@
   padding-block: clamp(5.5rem, 11vw, 10rem);
 }
 
-.jpfp-section-tight {
-  position: relative;
-  padding-block: clamp(4rem, 8vw, 7rem);
-}
-
 .jpfp-divider {
   width: 100%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--line-strong) 18%, var(--line-strong) 82%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(243, 239, 230, 0.12) 20%,
+    rgba(243, 239, 230, 0.12) 80%,
+    transparent
+  );
 }
 
-/* Ambient gallery atmosphere */
-.jpfp-atmosphere {
+/* ==========================================================================
+   LIVING GALLERY BACKDROP (Starfield + Ambient Light Pools)
+   ========================================================================== */
+.jpfp-backdrop {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
   background:
-    radial-gradient(ellipse 68% 50% at 50% 0%, rgba(243, 239, 230, 0.04), transparent 72%),
-    radial-gradient(ellipse 46% 36% at 82% 24%, rgba(232, 86, 156, 0.045), transparent 72%),
-    radial-gradient(ellipse 44% 38% at 15% 68%, rgba(217, 182, 120, 0.035), transparent 74%);
+    radial-gradient(ellipse 85% 65% at 50% -5%, rgba(28, 39, 54, 0.55), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 82% 24%, rgba(232, 86, 156, 0.085), transparent 72%),
+    radial-gradient(ellipse 52% 46% at 14% 52%, rgba(217, 182, 120, 0.065), transparent 74%),
+    radial-gradient(ellipse 65% 50% at 68% 88%, rgba(84, 118, 168, 0.11), transparent 72%),
+    linear-gradient(180deg, #090d14 0%, #070a0f 45%, #06080c 100%);
+}
+
+.jpfp-stars-svg {
+  position: absolute;
+  inset: -8% 0;
+  width: 100%;
+  height: 116%;
+  opacity: 0.72;
+}
+
+.jpfp-backdrop-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 80% 75% at 50% 45%,
+    transparent 35%,
+    rgba(4, 6, 9, 0.58) 100%
+  );
 }
 
 /* ==========================================================================
@@ -199,7 +225,7 @@
   top: 0;
   bottom: 0;
   width: 50.2%;
-  background: #040405;
+  background: #05070a;
   transition: transform 1.15s var(--ease-curtain);
   will-change: transform;
 }
@@ -226,7 +252,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(46% 42% at 50% 48%, rgba(217, 182, 120, 0.07), transparent 72%);
+  background: radial-gradient(46% 42% at 50% 48%, rgba(217, 182, 120, 0.08), transparent 72%);
   transition: opacity 0.6s var(--ease);
 }
 
@@ -271,25 +297,25 @@
   display: inline-flex;
   align-items: center;
   gap: 0.7rem;
-  padding: 0.9rem 1.85rem;
+  padding: 0.95rem 2rem;
   border-radius: 999px;
   border: 1px solid rgba(243, 239, 230, 0.22);
-  background: rgba(243, 239, 230, 0.03);
+  background: rgba(243, 239, 230, 0.04);
   color: var(--ink);
   font-family: var(--jpfp-mono), monospace;
   font-size: 0.72rem;
   letter-spacing: 0.26em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 0 42px 0 rgba(217, 182, 120, 0.12);
+  box-shadow: 0 0 54px 4px rgba(217, 182, 120, 0.16);
   transition: transform 0.35s var(--ease), border-color 0.35s, background 0.35s, box-shadow 0.35s;
 }
 
 .jpfp-entrance-btn:hover {
   transform: translateY(-2px);
   border-color: rgba(217, 182, 120, 0.55);
-  background: rgba(217, 182, 120, 0.08);
-  box-shadow: 0 0 56px 4px rgba(217, 182, 120, 0.22);
+  background: rgba(217, 182, 120, 0.1);
+  box-shadow: 0 0 68px 10px rgba(217, 182, 120, 0.28);
 }
 
 /* ==========================================================================
@@ -306,7 +332,7 @@
 }
 
 .jpfp-header.is-scrolled {
-  background: rgba(7, 7, 9, 0.78);
+  background: rgba(8, 11, 16, 0.78);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom-color: var(--line);
@@ -324,6 +350,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.85rem;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
 }
 
 .jpfp-brand-mark {
@@ -395,10 +425,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.45rem 0.8rem;
+  padding: 0.45rem 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
-  background: rgba(243, 239, 230, 0.03);
+  background: rgba(243, 239, 230, 0.035);
   color: var(--muted);
   font-family: var(--jpfp-mono), monospace;
   font-size: 0.66rem;
@@ -410,48 +440,60 @@
 .jpfp-cmd-btn:hover {
   border-color: rgba(217, 182, 120, 0.45);
   color: var(--ink);
-  background: rgba(217, 182, 120, 0.07);
+  background: rgba(217, 182, 120, 0.08);
 }
 
-/* Diffused Halo Pill Buttons (weareheroes.one cue) */
+/* ==========================================================================
+   DIFFUSED HALO CTAs (weareheroes.one signature glow)
+   ========================================================================== */
 .jpfp-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.65rem;
-  padding: 0.88rem 1.65rem;
+  padding: 0.92rem 1.85rem;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: rgba(243, 239, 230, 0.045);
+  border: 1px solid rgba(243, 239, 230, 0.14);
+  background: rgba(243, 239, 230, 0.06);
   color: var(--ink);
   font-family: var(--jpfp-mono), monospace;
   font-size: 0.7rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   cursor: pointer;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 0 36px 0 rgba(243, 239, 230, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 0 44px 4px rgba(243, 239, 230, 0.1),
+    0 0 90px 10px rgba(175, 195, 225, 0.06);
   transition: transform 0.35s var(--ease), border-color 0.35s, background 0.35s, box-shadow 0.35s;
 }
 
 .jpfp-pill:hover {
   transform: translateY(-2px);
-  border-color: rgba(217, 182, 120, 0.52);
-  background: rgba(217, 182, 120, 0.1);
-  box-shadow: 0 0 46px 4px rgba(217, 182, 120, 0.18);
+  border-color: rgba(243, 239, 230, 0.32);
+  background: rgba(243, 239, 230, 0.11);
+  box-shadow:
+    0 0 56px 10px rgba(243, 239, 230, 0.16),
+    0 0 100px 16px rgba(217, 182, 120, 0.12);
 }
 
 .jpfp-pill-primary {
-  border-color: rgba(217, 182, 120, 0.45);
+  border-color: rgba(217, 182, 120, 0.32);
   background: rgba(217, 182, 120, 0.13);
-  color: #f9ebd0;
-  box-shadow: 0 0 42px 2px rgba(217, 182, 120, 0.2);
+  color: #faf0da;
+  box-shadow:
+    0 0 48px 6px rgba(217, 182, 120, 0.22),
+    0 0 96px 14px rgba(217, 182, 120, 0.12);
 }
 
 .jpfp-pill-primary:hover {
+  border-color: rgba(217, 182, 120, 0.58);
   background: rgba(217, 182, 120, 0.22);
-  box-shadow: 0 0 58px 8px rgba(217, 182, 120, 0.3);
+  box-shadow:
+    0 0 64px 12px rgba(217, 182, 120, 0.32),
+    0 0 110px 20px rgba(217, 182, 120, 0.18);
 }
 
 /* ==========================================================================
@@ -521,7 +563,7 @@
   flex-direction: column;
   justify-content: center;
   padding-top: 6.5rem;
-  padding-bottom: 3rem;
+  padding-bottom: 4.5rem;
 }
 
 .jpfp-hero-grid {
@@ -534,36 +576,36 @@
 .jpfp-hero-stage {
   position: relative;
   width: 100%;
-  max-width: 540px;
+  max-width: 530px;
   margin-inline: auto;
   perspective: 1400px;
 }
 
 .jpfp-hero-aura {
   position: absolute;
-  inset: -16%;
+  inset: -18%;
   border-radius: 50%;
   pointer-events: none;
   background:
-    radial-gradient(circle at 42% 28%, rgba(242, 184, 75, 0.24), transparent 52%),
-    radial-gradient(circle at 66% 58%, rgba(232, 86, 156, 0.22), transparent 54%),
-    radial-gradient(circle at 46% 78%, rgba(124, 92, 230, 0.2), transparent 56%);
-  filter: blur(44px);
-  opacity: 0.85;
+    radial-gradient(circle at 40% 26%, rgba(242, 184, 75, 0.28), transparent 52%),
+    radial-gradient(circle at 66% 58%, rgba(232, 86, 156, 0.25), transparent 54%),
+    radial-gradient(circle at 46% 80%, rgba(124, 92, 230, 0.22), transparent 56%);
+  filter: blur(46px);
+  opacity: 0.88;
   animation: jpfp-aura-breathe 9s ease-in-out infinite;
 }
 
 @keyframes jpfp-aura-breathe {
-  0%, 100% { transform: scale(1); opacity: 0.78; }
-  50% { transform: scale(1.06); opacity: 0.95; }
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.06); opacity: 0.96; }
 }
 
 .jpfp-hero-plinth {
   position: relative;
   border-radius: 16px;
   padding: 1rem;
-  background: linear-gradient(155deg, rgba(22, 22, 27, 0.92), rgba(10, 10, 13, 0.96));
-  border: 1px solid rgba(243, 239, 230, 0.12);
+  background: linear-gradient(155deg, rgba(20, 26, 36, 0.9), rgba(9, 12, 18, 0.95));
+  border: 1px solid rgba(243, 239, 230, 0.13);
   box-shadow:
     0 50px 100px -30px rgba(0, 0, 0, 0.92),
     0 0 0 1px rgba(255, 255, 255, 0.03) inset;
@@ -573,10 +615,10 @@
 }
 
 .jpfp-hero-plinth:hover {
-  border-color: rgba(217, 182, 120, 0.42);
+  border-color: rgba(217, 182, 120, 0.45);
   box-shadow:
     0 60px 120px -28px rgba(0, 0, 0, 0.96),
-    0 0 80px -18px rgba(232, 86, 156, 0.28);
+    0 0 84px -16px rgba(232, 86, 156, 0.3);
 }
 
 .jpfp-hero-media {
@@ -594,7 +636,6 @@
   object-fit: cover;
 }
 
-/* Subtle scanline sheen inspired by Slabhead */
 .jpfp-scanline {
   position: absolute;
   inset: 0;
@@ -622,28 +663,82 @@
   100% { background-position: 0% 200%; }
 }
 
-/* Hairline ticker at bottom of hero */
-.jpfp-ticker {
+/* Minimal vertical dotted scroll cue at bottom of hero */
+.jpfp-scroll-cue {
   margin-top: clamp(3rem, 6vh, 4.5rem);
-  border-block: 1px solid var(--line);
-  overflow: hidden;
-  padding-block: 0.85rem;
-}
-
-.jpfp-ticker-track {
   display: flex;
-  width: max-content;
-  gap: 2.5rem;
-  animation: jpfp-marquee 38s linear infinite;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
 }
 
-.jpfp-ticker-track:hover {
-  animation-play-state: paused;
+.jpfp-scroll-thread {
+  position: relative;
+  width: 1px;
+  height: 56px;
+  background-image: linear-gradient(
+    to bottom,
+    rgba(243, 239, 230, 0.42) 35%,
+    transparent 35%
+  );
+  background-size: 1px 6px;
+  background-repeat: repeat-y;
 }
 
-@keyframes jpfp-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+.jpfp-scroll-dot {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 0 12px 2px rgba(243, 239, 230, 0.85);
+  animation: jpfp-glide 2.6s var(--ease) infinite;
+}
+
+@keyframes jpfp-glide {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(52px); opacity: 0; }
+}
+
+/* ==========================================================================
+   SCROLL-DRAWN DOTTED S-CURVE JOURNEY (weareheroes.one signature)
+   ========================================================================== */
+.jpfp-journey {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) 96px minmax(0, 1.15fr);
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+  align-items: start;
+}
+
+.jpfp-journey-sticky {
+  position: sticky;
+  top: 7.5rem;
+}
+
+.jpfp-spine-col {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.jpfp-node-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow:
+    0 0 12px 2px rgba(243, 239, 230, 0.8),
+    0 0 26px 5px rgba(217, 182, 120, 0.35);
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -654,6 +749,8 @@
   display: flex;
   flex-direction: column;
   background: var(--bg-card);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0.85rem;
@@ -664,8 +761,8 @@
 
 .jpfp-plate:hover {
   transform: translateY(-4px);
-  border-color: rgba(217, 182, 120, 0.36);
-  box-shadow: 0 32px 70px -24px rgba(0, 0, 0, 0.85);
+  border-color: rgba(217, 182, 120, 0.38);
+  box-shadow: 0 32px 70px -24px rgba(0, 0, 0, 0.88);
 }
 
 .jpfp-plate-media {
@@ -673,7 +770,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 8px;
   overflow: hidden;
-  background: #0a0a0d;
+  background: #0a0e14;
 }
 
 .jpfp-plate-media img,
@@ -690,37 +787,71 @@
 }
 
 /* ==========================================================================
-   CHAPTERS HORIZONTAL GALLERY
+   AUTO-SCROLLING 7-CHAPTER EXHIBITION CAROUSEL
    ========================================================================== */
-.jpfp-chapters-rail {
-  display: flex;
-  gap: 1.35rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 1.25rem;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(243, 239, 230, 0.16) transparent;
+.jpfp-carousel-mask {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
 }
 
-.jpfp-chapter-card {
-  flex: 0 0 clamp(270px, 28vw, 330px);
-  scroll-snap-align: start;
+.jpfp-carousel-track {
+  display: flex;
+  width: max-content;
+  gap: clamp(1.25rem, 2.2vw, 2rem);
+  padding-block: 0.75rem 1.25rem;
+  animation: jpfp-chapter-scroll 52s linear infinite;
+  will-change: transform;
+}
+
+.jpfp-carousel-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes jpfp-chapter-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.jpfp-carousel-card {
+  flex: 0 0 clamp(280px, 28vw, 380px);
   display: flex;
   flex-direction: column;
-  background: var(--bg-card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 0.9rem;
   text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
   cursor: pointer;
-  transition: transform 0.4s var(--ease), border-color 0.35s var(--ease), background 0.35s;
 }
 
-.jpfp-chapter-card:hover,
-.jpfp-chapter-card.is-active {
+.jpfp-carousel-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0a0e14;
+  transition: border-color 0.4s var(--ease), transform 0.55s var(--ease), box-shadow 0.55s var(--ease);
+}
+
+.jpfp-carousel-card:hover .jpfp-carousel-media {
+  border-color: rgba(217, 182, 120, 0.48);
   transform: translateY(-4px);
-  border-color: rgba(217, 182, 120, 0.45);
-  background: #16161b;
+  box-shadow: 0 32px 70px -24px rgba(0, 0, 0, 0.9);
+}
+
+.jpfp-carousel-media img,
+.jpfp-carousel-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.85s var(--ease);
+}
+
+.jpfp-carousel-card:hover .jpfp-carousel-media img,
+.jpfp-carousel-card:hover .jpfp-carousel-media video {
+  transform: scale(1.04);
 }
 
 /* ==========================================================================
@@ -749,13 +880,13 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1px solid rgba(243, 239, 230, 0.06);
+  border: 1px solid rgba(243, 239, 230, 0.065);
 }
 
 .jpfp-orbital-ring.r2 {
   inset: 11%;
   border-style: dashed;
-  border-color: rgba(217, 182, 120, 0.14);
+  border-color: rgba(217, 182, 120, 0.16);
   animation: jpfp-spin 72s linear infinite;
 }
 
@@ -775,7 +906,7 @@
   position: fixed;
   inset: 0;
   z-index: 140;
-  background: rgba(4, 4, 6, 0.84);
+  background: rgba(5, 7, 10, 0.84);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   display: flex;
@@ -790,7 +921,7 @@
   max-width: 980px;
   max-height: 90svh;
   overflow-y: auto;
-  background: #0e0e12;
+  background: #0d1118;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   box-shadow: 0 50px 120px -20px rgba(0, 0, 0, 0.95);
@@ -810,13 +941,24 @@
   .jpfp-nav-desktop {
     display: none !important;
   }
+  .jpfp-journey {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+  .jpfp-journey-sticky {
+    position: static;
+  }
+  .jpfp-spine-col {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .jpfp-hero-aura,
-  .jpfp-ticker-track,
   .jpfp-orbital-ring.r2,
-  .jpfp-scanline {
+  .jpfp-scanline,
+  .jpfp-scroll-dot,
+  .jpfp-carousel-track {
     animation: none !important;
   }
   .jpfp-curtain {

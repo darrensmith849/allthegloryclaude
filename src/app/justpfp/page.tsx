@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ARTWORKS,
@@ -14,7 +14,9 @@ import {
 import {
   ArtworkModal,
   ArtworkPlate,
+  GalleryBackdrop,
   HeroSpecimen,
+  JourneySpine,
   PrivateEntrance,
   QueryModal,
   Reveal,
@@ -29,11 +31,13 @@ export default function JustPfpPage() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
   const [queryOpen, setQueryOpen] = useState(false);
-  const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [discoveryPair, setDiscoveryPair] = useState<[Artwork, Artwork]>([
     ARTWORK_MAP["652"],
     ARTWORK_MAP["918"],
   ]);
+
+  const storyJourneyRef = useRef<HTMLDivElement>(null);
+  const hederaJourneyRef = useRef<HTMLDivElement>(null);
 
   // Sticky frosted header state
   useEffect(() => {
@@ -66,7 +70,6 @@ export default function JustPfpPage() {
     setDiscoveryPair([shuffled[0], shuffled[1]]);
   };
 
-  const activeChapter = CHAPTERS[activeChapterIdx] ?? CHAPTERS[0];
   const hero1195 = ARTWORK_MAP["1195"];
   const no288 = ARTWORK_MAP["288"];
   const no45 = ARTWORK_MAP["45"];
@@ -79,7 +82,8 @@ export default function JustPfpPage() {
 
   return (
     <>
-      <div className="jpfp-atmosphere" aria-hidden="true" />
+      {/* Living midnight starfield & gallery atmosphere */}
+      <GalleryBackdrop />
 
       {/* 1. Split-Curtain Private Entrance */}
       <PrivateEntrance open={entranceOpen} onEnter={() => setEntranceOpen(false)} />
@@ -158,7 +162,7 @@ export default function JustPfpPage() {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25, ease: EASE }}
-              className="md:hidden border-t border-white/[0.08] bg-[#070709]/95 backdrop-blur-xl overflow-hidden"
+              className="md:hidden border-t border-white/[0.08] bg-[#080b10]/95 backdrop-blur-xl overflow-hidden"
             >
               <div className="jpfp-wrap py-6 flex flex-col gap-4">
                 <button type="button" onClick={() => jumpTo("selected-works")} className="jpfp-serif text-2xl text-left">
@@ -226,7 +230,7 @@ export default function JustPfpPage() {
                   initial={reduce ? false : { opacity: 0, y: 16 }}
                   animate={entranceOpen ? {} : { opacity: 1, y: 0 }}
                   transition={{ duration: 0.85, delay: 0.48, ease: EASE }}
-                  className="mt-9 flex flex-wrap items-center gap-3.5"
+                  className="mt-9 flex flex-wrap items-center gap-4"
                 >
                   <a
                     href={LINKS.sentx}
@@ -246,7 +250,7 @@ export default function JustPfpPage() {
                   </button>
                 </motion.div>
 
-                {/* Provenance metadata strip (Slabhead discipline) */}
+                {/* Provenance metadata strip */}
                 <motion.div
                   initial={reduce ? false : { opacity: 0 }}
                   animate={entranceOpen ? {} : { opacity: 1 }}
@@ -254,19 +258,19 @@ export default function JustPfpPage() {
                   className="mt-12 pt-6 border-t border-white/[0.08] grid grid-cols-3 gap-4 max-w-md"
                 >
                   <div>
-                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.22em] text-[#5e5a53]">
+                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.22em] text-[#59616c]">
                       Network
                     </div>
                     <div className="jpfp-mono text-xs text-[#f3efe6]/85 mt-1">Hedera</div>
                   </div>
                   <div>
-                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.22em] text-[#5e5a53]">
+                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.22em] text-[#59616c]">
                       Token ID
                     </div>
                     <div className="jpfp-mono text-xs text-[#f3efe6]/85 mt-1">{HEDERA_TOKEN_ID}</div>
                   </div>
                   <div>
-                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.22em] text-[#5e5a53]">
+                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.22em] text-[#59616c]">
                       Vision
                     </div>
                     <div className="jpfp-mono text-xs text-[#d9b678] mt-1">8,888 Works</div>
@@ -283,21 +287,12 @@ export default function JustPfpPage() {
                 <HeroSpecimen artwork={hero1195} onSelect={setSelectedArtwork} />
               </motion.div>
             </div>
-          </div>
 
-          {/* Hairline Chapter Ticker */}
-          <div className="jpfp-ticker" aria-hidden="true">
-            <div className="jpfp-ticker-track">
-              {[...CHAPTERS, ...CHAPTERS].map((ch, idx) => (
-                <div
-                  key={`${ch.id}-${idx}`}
-                  className="flex items-center gap-6 jpfp-mono text-[11px] uppercase tracking-[0.26em] text-[#989288]"
-                >
-                  <span className="text-[#d9b678]">{ch.number}</span>
-                  <span>{ch.title}</span>
-                  <span className="text-[#5e5a53]">·</span>
-                </div>
-              ))}
+            {/* Quiet vertical dotted scroll thread leading into the gallery */}
+            <div className="jpfp-scroll-cue" aria-hidden="true">
+              <div className="jpfp-scroll-thread">
+                <span className="jpfp-scroll-dot" />
+              </div>
             </div>
           </div>
         </section>
@@ -392,12 +387,14 @@ export default function JustPfpPage() {
         <div className="jpfp-divider" />
 
         {/* ================================================================
-            SECTION 4 — THE COLLECTION STORY (7 CHAPTERS + INTERACTIVE READER)
+            SECTION 4 — THE COLLECTION STORY
+            1) Seamless auto-scrolling 7-Chapter Exhibition Carousel
+            2) weareheroes.one Sticky-Left + Dotted S-Curve Scroll Journey
             ================================================================ */}
         <section id="story" className="jpfp-section">
           <div className="jpfp-wrap">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-12">
-              <div className="lg:col-span-7">
+              <div className="lg:col-span-6">
                 <Reveal>
                   <div className="jpfp-eyebrow">
                     <span className="jpfp-eyebrow-rule" aria-hidden="true" />
@@ -406,7 +403,7 @@ export default function JustPfpPage() {
                   <h2 className="jpfp-h2 mt-5">Every chapter leaves a mark.</h2>
                 </Reveal>
               </div>
-              <div className="lg:col-span-5">
+              <div className="lg:col-span-6 lg:flex lg:justify-end">
                 <Reveal delay={0.1}>
                   <p className="jpfp-body">
                     A collection shaped by years of creation, experimentation and refinement. Each chapter captures a different moment in our artistic journey.
@@ -414,110 +411,163 @@ export default function JustPfpPage() {
                 </Reveal>
               </div>
             </div>
+          </div>
 
-            {/* 7-Chapter Horizontal Gallery Rail */}
-            <div className="jpfp-chapters-rail" role="tablist" aria-label="Collection chapters">
-              {CHAPTERS.map((ch, idx) => {
-                const isActive = idx === activeChapterIdx;
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveChapterIdx(idx)}
-                    className={`jpfp-chapter-card ${isActive ? "is-active" : ""}`}
-                  >
-                    <div className="jpfp-plate-media">
-                      {ch.coverVideoSrc && !reduce ? (
-                        <video autoPlay loop muted playsInline poster={ch.coverSrc}>
-                          <source src={ch.coverVideoSrc} type="video/mp4" />
-                        </video>
-                      ) : (
-                        <img src={ch.coverSrc} alt={`${ch.title} ${ch.coverSerial}`} loading="lazy" />
-                      )}
-                    </div>
-                    <div className="mt-4 flex items-center justify-between gap-2">
-                      <span
-                        className="jpfp-mono text-[10px] uppercase tracking-[0.26em]"
-                        style={{ color: isActive ? ch.accent : "#989288" }}
+          {/* Full-bleed auto-scrolling 7-Chapter Exhibition Carousel */}
+          <div className="jpfp-carousel-mask mb-20 lg:mb-28">
+            <div className="jpfp-carousel-track">
+              {[...CHAPTERS, ...CHAPTERS].map((ch, idx) => (
+                <button
+                  key={`${ch.id}-slide-${idx}`}
+                  type="button"
+                  onClick={() => jumpTo(ch.id)}
+                  className="jpfp-carousel-card group"
+                >
+                  <div className="jpfp-carousel-media">
+                    {ch.coverVideoSrc && !reduce ? (
+                      <video autoPlay loop muted playsInline poster={ch.coverSrc}>
+                        <source src={ch.coverVideoSrc} type="video/mp4" />
+                      </video>
+                    ) : (
+                      <img src={ch.coverSrc} alt={`${ch.title} ${ch.coverSerial}`} />
+                    )}
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <span className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#939aa4]">
+                      {ch.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-[#939aa4] group-hover:text-[#d9b678] transition-colors"
+                    >
+                      ↗
+                    </span>
+                  </div>
+                  <h3 className="jpfp-serif text-2xl sm:text-[1.7rem] text-[#f3efe6] mt-1 leading-snug">
+                    {ch.title}
+                  </h3>
+                  <p className="text-sm text-[#939aa4] leading-relaxed mt-1.5 line-clamp-2">
+                    {ch.cardSummary}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="jpfp-wrap">
+            <div ref={storyJourneyRef} className="jpfp-journey">
+              {/* Left sticky editorial anchor */}
+              <div className="jpfp-journey-sticky">
+                <Reveal>
+                  <div className="jpfp-eyebrow">
+                    <span className="jpfp-eyebrow-rule" aria-hidden="true" />
+                    <span>7 MAJOR CHAPTERS · ONE EVOLVING COLLECTION</span>
+                  </div>
+                  <h3 className="jpfp-h2 mt-5">The story continues.</h3>
+                  <p className="jpfp-body mt-6">
+                    From the first OG to the Two-Year Anniversary, every chapter has helped define what JPFP is today.
+                  </p>
+                  <p className="jpfp-body mt-4">
+                    Different styles. Different eras. One community.
+                  </p>
+                  <p className="jpfp-serif italic text-xl text-[#d9b678] mt-4">
+                    We’re nowhere near the final chapter.
+                  </p>
+
+                  <div className="mt-9">
+                    <a
+                      href={LINKS.originalArchive}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="jpfp-pill"
+                    >
+                      <span>Explore the collection</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+
+                  {/* Quick chapter index jump */}
+                  <div className="mt-10 pt-6 border-t border-white/[0.08] hidden lg:flex flex-col gap-2">
+                    {CHAPTERS.map((ch) => (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => jumpTo(ch.id)}
+                        className="group flex items-center gap-3 text-left py-1 text-xs jpfp-mono text-[#939aa4] hover:text-[#f3efe6] transition-colors"
                       >
-                        {ch.label}
-                      </span>
-                      <span className="jpfp-mono text-[10px] text-[#5e5a53]">
-                        {ch.coverSerial}
-                      </span>
-                    </div>
-                    <h3 className="jpfp-serif text-2xl text-[#f3efe6] mt-1.5">{ch.title}</h3>
-                    <p className="text-sm text-[#989288] leading-relaxed mt-2 line-clamp-3">
-                      {ch.cardSummary}
-                    </p>
-                  </button>
-                );
-              })}
+                        <span style={{ color: ch.accent }}>{ch.number}</span>
+                        <span className="tracking-[0.14em] uppercase">{ch.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                </Reveal>
+              </div>
+
+              {/* Center scroll-drawn dotted S-curve spine */}
+              <JourneySpine containerRef={storyJourneyRef} waves={7} />
+
+              {/* Right flowing 7-Chapter vertical exhibition */}
+              <div className="space-y-20 lg:space-y-28">
+                {CHAPTERS.map((ch) => (
+                  <article key={ch.id} id={ch.id} className="scroll-mt-28">
+                    <Reveal>
+                      <div className="flex items-center gap-3.5">
+                        <span
+                          className="jpfp-node-dot"
+                          style={{
+                            boxShadow: `0 0 12px 2px rgba(243,239,230,0.85), 0 0 24px 5px ${ch.accent}55`,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className="jpfp-mono text-[11px] uppercase tracking-[0.28em]"
+                          style={{ color: ch.accent }}
+                        >
+                          {ch.label} / {ch.title}
+                        </span>
+                      </div>
+
+                      <h3 className="jpfp-h3 mt-4">{ch.storyHeading}</h3>
+                      <p className="jpfp-serif italic text-xl text-[#939aa4] mt-2">
+                        {ch.cardSummary}
+                      </p>
+
+                      <div className="mt-5 space-y-4 jpfp-body text-[0.98rem]">
+                        {ch.paragraphs.map((p, idx) => (
+                          <p key={idx}>{p}</p>
+                        ))}
+                      </div>
+
+                      <div
+                        className="mt-6 jpfp-mono text-[10px] uppercase tracking-[0.26em]"
+                        style={{ color: ch.accent }}
+                      >
+                        {ch.closing}
+                      </div>
+
+                      {/* Chapter artworks */}
+                      <div className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {ch.artworkIds.map((id) => {
+                          const art = ARTWORK_MAP[id];
+                          if (!art) return null;
+                          return (
+                            <ArtworkPlate
+                              key={art.id}
+                              artwork={art}
+                              caption={art.serial}
+                              onSelect={setSelectedArtwork}
+                            />
+                          );
+                        })}
+                      </div>
+                    </Reveal>
+                  </article>
+                ))}
+              </div>
             </div>
 
-            {/* Expanded Active Chapter Exhibition Panel (Verbatim from /jpfpa) */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeChapter.id}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.4, ease: EASE }}
-                className="mt-10 rounded-2xl border border-white/[0.09] bg-[#0d0d11] p-6 sm:p-10"
-              >
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-                  <div className="lg:col-span-5">
-                    <div
-                      className="jpfp-mono text-[11px] uppercase tracking-[0.28em]"
-                      style={{ color: activeChapter.accent }}
-                    >
-                      {activeChapter.number} · {activeChapter.label} / {activeChapter.title}
-                    </div>
-                    <h3 className="jpfp-h3 mt-3">{activeChapter.storyHeading}</h3>
-                    {activeChapter.storySubtitle && (
-                      <p className="jpfp-serif italic text-xl text-[#989288] mt-2">
-                        {activeChapter.storySubtitle}
-                      </p>
-                    )}
-
-                    <div className="mt-6 space-y-4 jpfp-body text-[0.98rem]">
-                      {activeChapter.paragraphs.map((p, i) => (
-                        <p key={i}>{p}</p>
-                      ))}
-                    </div>
-
-                    <div
-                      className="mt-7 pt-5 border-t border-white/[0.08] jpfp-mono text-[11px] uppercase tracking-[0.26em]"
-                      style={{ color: activeChapter.accent }}
-                    >
-                      {activeChapter.closing}
-                    </div>
-                  </div>
-
-                  <div className="lg:col-span-7">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      {activeChapter.artworkIds.map((id) => {
-                        const art = ARTWORK_MAP[id];
-                        if (!art) return null;
-                        return (
-                          <ArtworkPlate
-                            key={art.id}
-                            artwork={art}
-                            caption={art.title}
-                            onSelect={setSelectedArtwork}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Post-carousel narrative + Beyond the Drops (100% Verbatim) */}
-            <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-10 pt-12 border-t border-white/[0.08]">
+            {/* Post-story bridge + Beyond the Drops (100% Verbatim) */}
+            <div className="mt-24 grid grid-cols-1 md:grid-cols-2 gap-12 pt-14 border-t border-white/[0.08]">
               <Reveal>
                 <div className="jpfp-eyebrow">
                   <span className="jpfp-eyebrow-rule" aria-hidden="true" />
@@ -583,7 +633,6 @@ export default function JustPfpPage() {
               </div>
             </div>
 
-            {/* Museum 4-up grid including original hero No. 288 (with full 6-trait modal) + Selected Works triptych */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[no1659, no1681, no1720, no288].map((art, i) => (
                 <Reveal
@@ -818,7 +867,7 @@ export default function JustPfpPage() {
                       className="h-14 w-auto object-contain opacity-90"
                     />
                     <div className="jpfp-serif text-2xl text-[#f3efe6] mt-3">Mark Rise</div>
-                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.24em] text-[#989288] mt-1">
+                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.24em] text-[#939aa4] mt-1">
                       Artist &amp; Founder of Just PFP Art
                     </div>
                   </div>
@@ -940,72 +989,140 @@ export default function JustPfpPage() {
         <div className="jpfp-divider" />
 
         {/* ================================================================
-            SECTION 12 — NEW TO HEDERA? (100% Verbatim 4-Step Guide)
+            SECTION 12 — NEW TO HEDERA? (Basics + weareheroes.one Scroll Spine Guide)
             ================================================================ */}
         <section id="hedera" className="jpfp-section">
           <div className="jpfp-wrap">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-14">
-              <div className="lg:col-span-6">
+            {/* Plain-English Primer: What is Hedera? / What is an NFT? / Why we have them */}
+            <div className="mb-20 lg:mb-24">
+              <Reveal>
+                <div className="jpfp-eyebrow">
+                  <span className="jpfp-eyebrow-rule" aria-hidden="true" />
+                  <span>The Essentials · Hedera &amp; Digital Art</span>
+                </div>
+                <h2 className="jpfp-h2 mt-5">New to Hedera &amp; NFTs?</h2>
+              </Reveal>
+
+              <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Reveal delay={0.06}>
+                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#0d1219]/75 backdrop-blur-md p-7">
+                    <div className="jpfp-bracket-inner">
+                      <div className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#d9b678]">
+                        01 · The Network
+                      </div>
+                      <h3 className="jpfp-h3 mt-3">What is Hedera?</h3>
+                      <p className="mt-4 text-sm leading-relaxed text-[#939aa4]">
+                        Hedera is a fast, carbon-negative public network governed by leading global organizations. Unlike older blockchains, transactions settle in seconds with predictable, fraction-of-a-cent fees — making it effortless and sustainable for artists and collectors.
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
+
+                <Reveal delay={0.12}>
+                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#0d1219]/75 backdrop-blur-md p-7">
+                    <div className="jpfp-bracket-inner">
+                      <div className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#d9b678]">
+                        02 · Digital Provenance
+                      </div>
+                      <h3 className="jpfp-h3 mt-3">What is an NFT?</h3>
+                      <p className="mt-4 text-sm leading-relaxed text-[#939aa4]">
+                        An NFT (Non-Fungible Token) is a permanent, verifiable certificate of authenticity and ownership recorded on Hedera (Token {HEDERA_TOKEN_ID}). Anyone can view an image online, but the NFT proves you own the original edition directly in your personal wallet.
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
+
+                <Reveal delay={0.18}>
+                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#0d1219]/75 backdrop-blur-md p-7">
+                    <div className="jpfp-bracket-inner">
+                      <div className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#d9b678]">
+                        03 · Why Collect
+                      </div>
+                      <h3 className="jpfp-h3 mt-3">Why we have them</h3>
+                      <p className="mt-4 text-sm leading-relaxed text-[#939aa4]">
+                        NFTs let digital art be truly owned, preserved, and passed on — just like physical fine art. They support independent artists directly, record every piece’s story and rarity permanently, and bring collectors together around work that means something to them.
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
+              </div>
+            </div>
+
+            <div ref={hederaJourneyRef} className="jpfp-journey">
+              {/* Left sticky intro */}
+              <div className="jpfp-journey-sticky">
                 <Reveal>
                   <div className="jpfp-eyebrow">
                     <span className="jpfp-eyebrow-rule" aria-hidden="true" />
                     <span>A collector’s beginning / Just PFP Art</span>
                   </div>
                   <h2 className="jpfp-h2 mt-5">Your journey into collecting.</h2>
-                </Reveal>
-              </div>
-              <div className="lg:col-span-6">
-                <Reveal delay={0.1}>
-                  <p className="jpfp-body">
+                  <p className="jpfp-body mt-6">
                     Art is for everyone. Collecting it should be simple. New to Hedera? Here&apos;s everything you need to begin your Just PFP Art collection.
                   </p>
-                </Reveal>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {HEDERA_STEPS.map((step, idx) => (
-                <Reveal key={step.number} delay={idx * 0.08}>
-                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#0d0d11] p-7 flex flex-col justify-between">
-                    <div className="jpfp-bracket-inner">
-                      <div className="jpfp-mono text-xs tracking-[0.28em] text-[#d9b678]">
-                        {step.number}
-                      </div>
-                      <h3 className="jpfp-h3 mt-3">{step.title}</h3>
-                      <div className="mt-4 space-y-3.5 text-sm leading-relaxed text-[#989288]">
-                        {step.paragraphs.map((p, i) => (
-                          <p key={i}>{p}</p>
-                        ))}
-                      </div>
-                      {step.ctaHref && step.ctaLabel && (
-                        <div className="mt-6">
-                          <a
-                            href={step.ctaHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="jpfp-cmd-btn"
-                          >
-                            <span>{step.ctaLabel}</span>
-                            <span aria-hidden="true">↗</span>
-                          </a>
-                        </div>
-                      )}
-                    </div>
+                  <div className="mt-9">
+                    <a
+                      href={LINKS.sentx}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="jpfp-pill jpfp-pill-primary"
+                    >
+                      <span>Discover on SentX</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
                   </div>
                 </Reveal>
-              ))}
-            </div>
+              </div>
 
-            <div className="mt-12 text-center">
-              <div className="jpfp-mono text-[10px] uppercase tracking-[0.28em] text-[#989288]">
-                The next chapter is yours
+              {/* Center scroll-drawn dotted S-curve spine */}
+              <JourneySpine containerRef={hederaJourneyRef} waves={4} />
+
+              {/* Right 4-step glowing node milestones */}
+              <div className="space-y-16">
+                {HEDERA_STEPS.map((step, idx) => (
+                  <Reveal key={step.number} delay={idx * 0.06}>
+                    <div className="flex items-center gap-3.5">
+                      <span className="jpfp-node-dot" aria-hidden="true" />
+                      <span className="jpfp-mono text-xs tracking-[0.28em] text-[#d9b678]">
+                        {step.number}
+                      </span>
+                    </div>
+                    <h3 className="jpfp-h3 mt-3">{step.title}</h3>
+                    <div className="mt-4 space-y-4 jpfp-body text-[0.98rem]">
+                      {step.paragraphs.map((p, i) => (
+                        <p key={i}>{p}</p>
+                      ))}
+                    </div>
+                    {step.ctaHref && step.ctaLabel && (
+                      <div className="mt-6">
+                        <a
+                          href={step.ctaHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="jpfp-cmd-btn"
+                        >
+                          <span>{step.ctaLabel}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      </div>
+                    )}
+                  </Reveal>
+                ))}
+
+                <Reveal>
+                  <div className="pt-8 border-t border-white/[0.08]">
+                    <div className="jpfp-mono text-[10px] uppercase tracking-[0.28em] text-[#939aa4]">
+                      The next chapter is yours
+                    </div>
+                    <div className="jpfp-serif text-2xl sm:text-3xl text-[#f3efe6] mt-2">
+                      Welcome to Just PFP Art.
+                    </div>
+                    <p className="text-sm text-[#939aa4] mt-2">
+                      Created with intention. Collected with pride. Built to last.
+                    </p>
+                  </div>
+                </Reveal>
               </div>
-              <div className="jpfp-serif text-2xl sm:text-3xl text-[#f3efe6] mt-2">
-                Welcome to Just PFP Art.
-              </div>
-              <p className="text-sm text-[#989288] mt-2">
-                Created with intention. Collected with pride. Built to last.
-              </p>
             </div>
           </div>
         </section>
@@ -1026,7 +1143,7 @@ export default function JustPfpPage() {
                 Follow the journey. Meet the collectors. Be part of what comes next.
               </p>
 
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-3.5">
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
                 <a
                   href={LINKS.sentx}
                   target="_blank"
@@ -1068,7 +1185,7 @@ export default function JustPfpPage() {
               <div className="jpfp-serif text-xl sm:text-2xl tracking-[0.2em] uppercase text-[#f3efe6]/90">
                 JUST PFP ART BY MARK RISE
               </div>
-              <div className="jpfp-serif italic text-lg text-[#989288]">
+              <div className="jpfp-serif italic text-lg text-[#939aa4]">
                 Stay grounded.
               </div>
               <button
@@ -1077,7 +1194,7 @@ export default function JustPfpPage() {
                   window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
                   setEntranceOpen(true);
                 }}
-                className="mt-3 jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#5e5a53] hover:text-[#d9b678] transition-colors cursor-pointer"
+                className="mt-3 jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#59616c] hover:text-[#d9b678] transition-colors cursor-pointer"
               >
                 Return to the Entrance
               </button>
