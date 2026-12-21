@@ -13,6 +13,7 @@ import {
   type Chapter,
 } from "./data";
 import {
+  ArchiveModal,
   ArtworkModal,
   ArtworkPlate,
   ChapterModal,
@@ -33,6 +34,7 @@ export default function JustPfpPage() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<Chapter | null>(null);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [queryOpen, setQueryOpen] = useState(false);
   const [discoveryPair, setDiscoveryPair] = useState<[Artwork, Artwork]>([
     ARTWORK_MAP["652"],
@@ -108,14 +110,13 @@ export default function JustPfpPage() {
             <button type="button" onClick={() => jumpTo("selected-works")} className="jpfp-nav-link">
               Gallery
             </button>
-            <a
-              href={LINKS.originalArchive}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => setArchiveOpen(true)}
               className="jpfp-nav-link"
             >
               Archive
-            </a>
+            </button>
             <a
               href={LINKS.originalMyGallery}
               target="_blank"
@@ -132,7 +133,7 @@ export default function JustPfpPage() {
             </button>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setQueryOpen(true)}
@@ -140,7 +141,7 @@ export default function JustPfpPage() {
               aria-label="Search gallery index"
             >
               <span>Index</span>
-              <kbd className="text-[10px] opacity-60">⌘K</kbd>
+              <kbd className="jpfp-cmd-kbd text-[10px] opacity-60">⌘K</kbd>
             </button>
 
             <button
@@ -163,22 +164,29 @@ export default function JustPfpPage() {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25, ease: EASE }}
-              className="md:hidden border-t border-white/[0.08] bg-[#080b10]/95 backdrop-blur-xl overflow-hidden"
+              className="lg:hidden border-t border-white/[0.1] bg-[#081625]/95 backdrop-blur-xl overflow-hidden"
             >
               <div className="jpfp-wrap py-6 flex flex-col gap-4">
-                <button type="button" onClick={() => jumpTo("selected-works")} className="jpfp-serif text-2xl text-left">
+                <button type="button" onClick={() => jumpTo("selected-works")} className="jpfp-serif text-2xl text-left py-1">
                   Gallery
                 </button>
-                <a href={LINKS.originalArchive} target="_blank" rel="noopener noreferrer" className="jpfp-serif text-2xl">
-                  Archive ↗
-                </a>
-                <a href={LINKS.originalMyGallery} target="_blank" rel="noopener noreferrer" className="jpfp-serif text-2xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenu(false);
+                    setArchiveOpen(true);
+                  }}
+                  className="jpfp-serif text-2xl text-left py-1"
+                >
+                  Archive
+                </button>
+                <a href={LINKS.originalMyGallery} target="_blank" rel="noopener noreferrer" className="jpfp-serif text-2xl py-1">
                   My Gallery ↗
                 </a>
-                <button type="button" onClick={() => jumpTo("story")} className="jpfp-serif text-2xl text-left">
+                <button type="button" onClick={() => jumpTo("story")} className="jpfp-serif text-2xl text-left py-1">
                   Story
                 </button>
-                <button type="button" onClick={() => jumpTo("hedera")} className="jpfp-serif text-2xl text-left">
+                <button type="button" onClick={() => jumpTo("hedera")} className="jpfp-serif text-2xl text-left py-1">
                   Hedera?
                 </button>
               </div>
@@ -1087,6 +1095,11 @@ export default function JustPfpPage() {
       </main>
 
       {/* Modals */}
+      <ArchiveModal
+        open={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        onSelectArtwork={setSelectedArtwork}
+      />
       <ArtworkModal
         artwork={selectedArtwork}
         onClose={() => setSelectedArtwork(null)}

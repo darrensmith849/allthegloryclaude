@@ -912,3 +912,155 @@ export function ChapterModal({
     </AnimatePresence>
   );
 }
+
+/* ==========================================================================
+   ARCHIVE MODAL — In-page Collection Archive (opens right here, no new tab)
+   ========================================================================== */
+const ARCHIVE_CHAPTERS = [
+  "All",
+  "The Originals",
+  "Forever Mint",
+  "The Wizards",
+  "Pixel Edition",
+  "Just PFPop Art",
+  "Cyber Edition",
+  "Two-Year Anniversary",
+  "Selected Works",
+];
+
+export function ArchiveModal({
+  open,
+  onClose,
+  onSelectArtwork,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSelectArtwork: (a: Artwork) => void;
+}) {
+  const reduce = useReducedMotion();
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("All");
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return ARTWORKS.filter((a) => {
+      const matchChapter = filter === "All" || a.chapter === filter;
+      const matchQuery =
+        !q ||
+        a.serial.toLowerCase().includes(q) ||
+        a.title.toLowerCase().includes(q) ||
+        a.chapter.toLowerCase().includes(q) ||
+        a.id.includes(q);
+      return matchChapter && matchQuery;
+    });
+  }, [search, filter]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="The Collection Archive"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          onClick={onClose}
+          className="jpfp-modal-backdrop"
+        >
+          <motion.div
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.98 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.35, ease: EASE }}
+            onClick={(e) => e.stopPropagation()}
+            className="jpfp-modal-panel max-w-5xl"
+          >
+            {/* Sticky header so mobile users can always close easily */}
+            <div className="sticky top-0 z-10 bg-[#0a1b2d]/95 backdrop-blur-md px-5 sm:px-8 py-4 border-b border-white/[0.1] flex items-center justify-between gap-4">
+              <div className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#e4c48a]">
+                The Collection Archive · {filtered.length} Works
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close archive"
+                className="jpfp-cmd-btn px-3"
+              >
+                Close ✕
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-8">
+              <h3 className="jpfp-h2">Explore the art.</h3>
+              <p className="jpfp-body mt-2">
+                Every character. Every detail. The complete collection.
+              </p>
+
+              {/* Search + chapter filters */}
+              <div className="mt-6 flex flex-col gap-4">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Name, serial or chapter… (e.g. 1195, Wizards, Cyber)"
+                  className="w-full rounded-lg border border-white/[0.14] bg-white/[0.04] px-4 py-3 text-sm text-[#f4f0e8] placeholder:text-[#d4e0ec]/45 focus:outline-none focus:border-[#e4c48a]/60"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {ARCHIVE_CHAPTERS.map((ch) => {
+                    const active = filter === ch;
+                    return (
+                      <button
+                        key={ch}
+                        type="button"
+                        onClick={() => setFilter(ch)}
+                        className={`jpfp-mono text-[10px] uppercase tracking-[0.18em] px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
+                          active
+                            ? "border-[#e4c48a] bg-[#e4c48a]/15 text-[#faf0da]"
+                            : "border-white/[0.12] bg-white/[0.03] text-[#d4e0ec]/70 hover:text-[#f4f0e8]"
+                        }`}
+                      >
+                        {ch}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Responsive artwork grid */}
+              <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 gap-5 sm:gap-6">
+                {filtered.map((art) => (
+                  <ArtworkPlate
+                    key={art.id}
+                    artwork={art}
+                    caption={art.serial}
+                    subcaption={art.chapter}
+                    onSelect={(a) => {
+                      onClose();
+                      onSelectArtwork(a);
+                    }}
+                  />
+                ))}
+              </div>
+
+              {filtered.length === 0 && (
+                <div className="py-12 text-center text-sm text-[#d4e0ec]/65">
+                  No matching artworks in this view.
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

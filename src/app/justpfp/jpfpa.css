@@ -858,10 +858,10 @@
 @media (max-width: 960px) {
   .jpfp-hero-grid {
     grid-template-columns: 1fr;
-    gap: 3rem;
+    gap: 2.5rem;
   }
   .jpfp-hero-stage {
-    max-width: 480px;
+    max-width: 440px;
   }
   .jpfp-nav-desktop {
     display: none !important;
@@ -878,6 +878,85 @@
   }
   .jpfp-spine-col {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .jpfp {
+    --pad: 1.15rem;
+  }
+  .jpfp-header-inner {
+    height: 3.85rem;
+    gap: 0.75rem;
+  }
+  .jpfp-brand {
+    gap: 0.6rem;
+  }
+  .jpfp-brand-mark {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+  .jpfp-brand-text {
+    font-size: 0.92rem;
+    letter-spacing: 0.11em;
+  }
+  .jpfp-cmd-btn {
+    min-height: 38px;
+    padding: 0.4rem 0.75rem;
+  }
+  .jpfp-cmd-kbd {
+    display: none;
+  }
+  .jpfp-entrance-title {
+    font-size: clamp(2.25rem, 11vw, 3.2rem);
+    letter-spacing: 0.06em;
+  }
+  .jpfp-entrance-btn {
+    margin-top: 2.5rem;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+  .jpfp-hero {
+    min-height: auto;
+    padding-top: 5.25rem;
+    padding-bottom: 2.75rem;
+  }
+  .jpfp-h1 {
+    font-size: clamp(2.85rem, 12.5vw, 4rem);
+    line-height: 0.95;
+  }
+  .jpfp-h2 {
+    font-size: clamp(2rem, 9.2vw, 2.85rem);
+  }
+  .jpfp-h3 {
+    font-size: clamp(1.5rem, 6.8vw, 2rem);
+  }
+  .jpfp-section {
+    padding-block: 3.75rem;
+  }
+  .jpfp-pill {
+    padding: 0.85rem 1.35rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    min-height: 44px;
+  }
+  .jpfp-carousel-card {
+    flex: 0 0 74vw;
+  }
+  .jpfp-carousel-mask {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  }
+  .jpfp-hero-plinth {
+    padding: 0.6rem;
+  }
+  .jpfp-modal-backdrop {
+    padding: 0.65rem;
+    align-items: flex-end;
+  }
+  .jpfp-modal-panel {
+    max-height: 92svh;
+    border-radius: 14px 14px 10px 10px;
   }
 }
 
