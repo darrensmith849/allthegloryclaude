@@ -8,17 +8,42 @@ import {
   useReducedMotion,
   useScroll,
   useSpring,
+  useTransform,
 } from "framer-motion";
 import { ARTWORKS, ARTWORK_MAP, CHAPTERS, HEDERA_TOKEN_ID, type Artwork, type Chapter } from "./data";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ==========================================================================
-   GALLERY BACKDROP — Deep cobalt-slate vignette (Matched to No. 1195, NO stars)
+   GALLERY BACKDROP — Scroll-reactive colour interchange (No. 1195 palette)
+   Cobalt Blue → Amber Gold → Orchid Magenta → Royal Violet → Cyber Emerald → Cobalt Blue
    ========================================================================== */
 export function GalleryBackdrop() {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+
+  const cobaltOpacity = useTransform(scrollYProgress, [0, 0.18, 0.34, 0.84, 1], [1, 0.65, 0.15, 0.35, 1]);
+  const amberOpacity = useTransform(scrollYProgress, [0.06, 0.22, 0.36, 0.5], [0, 0.95, 0.45, 0]);
+  const magentaOpacity = useTransform(scrollYProgress, [0.28, 0.45, 0.6, 0.72], [0, 0.95, 0.5, 0]);
+  const violetOpacity = useTransform(scrollYProgress, [0.5, 0.66, 0.8, 0.9], [0, 0.95, 0.5, 0]);
+  const emeraldOpacity = useTransform(scrollYProgress, [0.7, 0.83, 0.94, 1], [0, 0.9, 0.35, 0]);
+
+  if (reduce) {
+    return (
+      <div className="jpfp-backdrop" aria-hidden="true">
+        <div className="jpfp-backdrop-layer jpfp-bg-cobalt" />
+        <div className="jpfp-backdrop-vignette" />
+      </div>
+    );
+  }
+
   return (
     <div className="jpfp-backdrop" aria-hidden="true">
+      <motion.div className="jpfp-backdrop-layer jpfp-bg-cobalt" style={{ opacity: cobaltOpacity }} />
+      <motion.div className="jpfp-backdrop-layer jpfp-bg-amber" style={{ opacity: amberOpacity }} />
+      <motion.div className="jpfp-backdrop-layer jpfp-bg-magenta" style={{ opacity: magentaOpacity }} />
+      <motion.div className="jpfp-backdrop-layer jpfp-bg-violet" style={{ opacity: violetOpacity }} />
+      <motion.div className="jpfp-backdrop-layer jpfp-bg-emerald" style={{ opacity: emeraldOpacity }} />
       <div className="jpfp-backdrop-vignette" />
     </div>
   );
