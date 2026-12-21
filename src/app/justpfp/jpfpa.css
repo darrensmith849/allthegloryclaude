@@ -157,82 +157,42 @@
 }
 
 /* ==========================================================================
-   SCROLL-REACTIVE COLOUR-SHIFTING BACKDROP
-   Starts in No. 1195's rich steel-cobalt blue and smoothly interchanges
-   through amber-gold, orchid-magenta, violet-indigo, and cyber-emerald
-   as you scroll down the gallery (GPU opacity crossfade, zero stars).
+   UNIFIED NO. 1195 GALLERY BACKDROP
+   One cohesive, continuous canvas matching No. 1195's exact palette:
+   deep steel-cobalt blue anchored with silky blends of sky-cyan,
+   lavender-violet, and orchid-pink that glides gently as you scroll.
    ========================================================================== */
 .jpfp-backdrop {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background: #07111d;
+  overflow: hidden;
+  background: #081524;
 }
 
-.jpfp-backdrop-layer {
+.jpfp-backdrop-canvas {
   position: absolute;
-  inset: 0;
-  will-change: opacity;
-}
-
-.jpfp-bg-cobalt {
-  background: radial-gradient(
-    ellipse 78% 64% at 52% 24%,
-    #1f517c 0%,
-    #133554 42%,
-    #0a1d30 78%,
-    #06111e 100%
-  );
-}
-
-.jpfp-bg-amber {
-  background: radial-gradient(
-    ellipse 74% 60% at 32% 38%,
-    rgba(218, 152, 58, 0.34) 0%,
-    rgba(116, 72, 28, 0.24) 40%,
-    rgba(14, 24, 38, 0.92) 78%,
-    #07111d 100%
-  );
-}
-
-.jpfp-bg-magenta {
-  background: radial-gradient(
-    ellipse 74% 62% at 68% 42%,
-    rgba(214, 72, 146, 0.34) 0%,
-    rgba(112, 34, 88, 0.26) 42%,
-    rgba(14, 18, 34, 0.92) 78%,
-    #080c18 100%
-  );
-}
-
-.jpfp-bg-violet {
-  background: radial-gradient(
-    ellipse 76% 62% at 44% 46%,
-    rgba(118, 86, 224, 0.34) 0%,
-    rgba(56, 42, 128, 0.26) 42%,
-    rgba(11, 18, 36, 0.92) 78%,
-    #070e1c 100%
-  );
-}
-
-.jpfp-bg-emerald {
-  background: radial-gradient(
-    ellipse 74% 60% at 60% 48%,
-    rgba(44, 168, 118, 0.28) 0%,
-    rgba(18, 82, 68, 0.24) 42%,
-    rgba(9, 24, 36, 0.92) 78%,
-    #06121c 100%
-  );
+  inset: -25% 0;
+  height: 150%;
+  width: 100%;
+  background:
+    radial-gradient(ellipse 72% 42% at 24% 18%, rgba(44, 134, 198, 0.34) 0%, transparent 66%),
+    radial-gradient(ellipse 68% 40% at 78% 28%, rgba(146, 110, 242, 0.24) 0%, transparent 66%),
+    radial-gradient(ellipse 70% 42% at 64% 56%, rgba(224, 92, 198, 0.22) 0%, transparent 66%),
+    radial-gradient(ellipse 74% 44% at 26% 74%, rgba(58, 162, 232, 0.26) 0%, transparent 68%),
+    radial-gradient(ellipse 72% 40% at 72% 90%, rgba(132, 102, 236, 0.24) 0%, transparent 68%),
+    linear-gradient(180deg, #0d263f 0%, #0a1d32 38%, #0b1930 70%, #081524 100%);
+  will-change: transform;
 }
 
 .jpfp-backdrop-vignette {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 84% 78% at 50% 45%,
-    transparent 34%,
-    rgba(4, 9, 16, 0.62) 100%
+    ellipse 86% 80% at 50% 46%,
+    transparent 38%,
+    rgba(4, 11, 20, 0.62) 100%
   );
 }
 
