@@ -4,16 +4,16 @@
    ========================================================================== */
 
 .jpfp {
-  --bg: #0c2238;
-  --bg-deep: #071524;
-  --bg-elevated: rgba(11, 29, 48, 0.72);
-  --bg-card: rgba(9, 24, 40, 0.62);
+  --bg: #080b11;
+  --bg-deep: #06080d;
+  --bg-elevated: rgba(11, 16, 24, 0.78);
+  --bg-card: rgba(10, 15, 23, 0.68);
   --ink: #f4f0e8;
-  --ink-soft: rgba(244, 240, 232, 0.78);
-  --muted: rgba(212, 224, 236, 0.68);
-  --faint: rgba(188, 206, 224, 0.44);
-  --line: rgba(244, 240, 232, 0.11);
-  --line-strong: rgba(244, 240, 232, 0.22);
+  --ink-soft: rgba(244, 240, 232, 0.76);
+  --muted: rgba(206, 214, 224, 0.64);
+  --faint: rgba(180, 192, 206, 0.42);
+  --line: rgba(244, 240, 232, 0.095);
+  --line-strong: rgba(244, 240, 232, 0.19);
   --gold: #e4c48a;
   --pad: clamp(1.25rem, 4.5vw, 4.5rem);
   --wrap: 1380px;
@@ -157,7 +157,8 @@
 }
 
 /* ==========================================================================
-   COBALT-SLATE GALLERY BACKDROP (Matched to No. 1195 blue vignette, NO stars)
+   GALLERY BACKDROP — Dark obsidian canvas with subtle No. 1195 colour washes
+   (cobalt blue, warm amber-gold, and orchid-magenta/violet — NO stars)
    ========================================================================== */
 .jpfp-backdrop {
   position: fixed;
@@ -165,16 +166,21 @@
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(ellipse 76% 62% at 50% 24%, #20527d 0%, #15395a 40%, #0b2035 76%, #071422 100%);
+    radial-gradient(ellipse 68% 52% at 58% 18%, rgba(34, 92, 142, 0.26) 0%, transparent 68%),
+    radial-gradient(ellipse 46% 42% at 84% 44%, rgba(232, 86, 156, 0.09) 0%, transparent 70%),
+    radial-gradient(ellipse 48% 44% at 14% 58%, rgba(242, 184, 75, 0.075) 0%, transparent 72%),
+    radial-gradient(ellipse 56% 48% at 72% 86%, rgba(124, 92, 230, 0.1) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 48% at 24% 16%, rgba(25, 68, 108, 0.18) 0%, transparent 70%),
+    linear-gradient(180deg, #090d14 0%, #070a10 50%, #06080d 100%);
 }
 
 .jpfp-backdrop-vignette {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 84% 78% at 50% 42%,
-    transparent 34%,
-    rgba(4, 12, 22, 0.62) 100%
+    ellipse 84% 78% at 50% 45%,
+    transparent 36%,
+    rgba(3, 5, 9, 0.68) 100%
   );
 }
 
@@ -297,7 +303,7 @@
 }
 
 .jpfp-header.is-scrolled {
-  background: rgba(8, 22, 37, 0.82);
+  background: rgba(7, 10, 16, 0.82);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom-color: var(--line);
