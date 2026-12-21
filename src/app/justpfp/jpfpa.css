@@ -4,17 +4,17 @@
    ========================================================================== */
 
 .jpfp {
-  --bg: #080b11;
-  --bg-deep: #06080d;
-  --bg-elevated: rgba(11, 16, 24, 0.78);
-  --bg-card: rgba(10, 15, 23, 0.68);
+  --bg: #08090c;
+  --bg-deep: #050608;
+  --bg-elevated: rgba(14, 15, 19, 0.82);
+  --bg-card: rgba(12, 13, 17, 0.72);
   --ink: #f4f0e8;
-  --ink-soft: rgba(244, 240, 232, 0.76);
-  --muted: rgba(206, 214, 224, 0.64);
-  --faint: rgba(180, 192, 206, 0.42);
-  --line: rgba(244, 240, 232, 0.095);
-  --line-strong: rgba(244, 240, 232, 0.19);
-  --gold: #e4c48a;
+  --ink-soft: rgba(244, 240, 232, 0.74);
+  --muted: rgba(200, 196, 188, 0.62);
+  --faint: rgba(168, 164, 156, 0.42);
+  --line: rgba(244, 240, 232, 0.085);
+  --line-strong: rgba(244, 240, 232, 0.17);
+  --gold: #d9bc86;
   --pad: clamp(1.25rem, 4.5vw, 4.5rem);
   --wrap: 1380px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -157,10 +157,10 @@
 }
 
 /* ==========================================================================
-   UNIFIED NO. 1195 GALLERY BACKDROP
-   One cohesive, continuous canvas matching No. 1195's exact palette:
-   deep steel-cobalt blue anchored with silky blends of sky-cyan,
-   lavender-violet, and orchid-pink that glides gently as you scroll.
+   MATTE MUSEUM-GALLERY BACKDROP
+   Silent architectural obsidian + warm overhead gallery illumination +
+   whisper-thin vertical gallery column rails + tactile archival grain.
+   The artwork itself provides all the colour in the room.
    ========================================================================== */
 .jpfp-backdrop {
   position: fixed;
@@ -168,31 +168,45 @@
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
-  background: #081524;
+  background:
+    radial-gradient(ellipse 74% 48% at 50% -6%, rgba(244, 238, 226, 0.068) 0%, transparent 68%),
+    radial-gradient(ellipse 52% 40% at 50% 44%, rgba(196, 186, 168, 0.028) 0%, transparent 72%),
+    linear-gradient(180deg, #0b0c10 0%, #08090c 48%, #050608 100%);
 }
 
-.jpfp-backdrop-canvas {
+.jpfp-backdrop-rails {
   position: absolute;
-  inset: -25% 0;
-  height: 150%;
-  width: 100%;
-  background:
-    radial-gradient(ellipse 72% 42% at 24% 18%, rgba(44, 134, 198, 0.34) 0%, transparent 66%),
-    radial-gradient(ellipse 68% 40% at 78% 28%, rgba(146, 110, 242, 0.24) 0%, transparent 66%),
-    radial-gradient(ellipse 70% 42% at 64% 56%, rgba(224, 92, 198, 0.22) 0%, transparent 66%),
-    radial-gradient(ellipse 74% 44% at 26% 74%, rgba(58, 162, 232, 0.26) 0%, transparent 68%),
-    radial-gradient(ellipse 72% 40% at 72% 90%, rgba(132, 102, 236, 0.24) 0%, transparent 68%),
-    linear-gradient(180deg, #0d263f 0%, #0a1d32 38%, #0b1930 70%, #081524 100%);
-  will-change: transform;
+  inset: 0;
+  max-width: calc(var(--wrap) + var(--pad) * 2);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.jpfp-backdrop-rails span {
+  border-left: 1px solid rgba(244, 240, 232, 0.028);
+}
+
+.jpfp-backdrop-rails span:last-child {
+  border-right: 1px solid rgba(244, 240, 232, 0.028);
+}
+
+.jpfp-backdrop-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 .jpfp-backdrop-vignette {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 86% 80% at 50% 46%,
-    transparent 38%,
-    rgba(4, 11, 20, 0.62) 100%
+    ellipse 82% 76% at 50% 42%,
+    transparent 34%,
+    rgba(2, 3, 5, 0.72) 100%
   );
 }
 
@@ -582,9 +596,9 @@
   position: relative;
   border-radius: 14px;
   padding: 0.75rem;
-  background: rgba(8, 22, 37, 0.65);
-  border: 1px solid rgba(244, 240, 232, 0.16);
-  box-shadow: 0 50px 100px -30px rgba(3, 10, 18, 0.85);
+  background: rgba(12, 13, 17, 0.84);
+  border: 1px solid rgba(244, 240, 232, 0.14);
+  box-shadow: 0 50px 100px -30px rgba(0, 0, 0, 0.9);
   cursor: pointer;
   transform-style: preserve-3d;
   transition: border-color 0.4s var(--ease), box-shadow 0.4s var(--ease);
@@ -864,7 +878,7 @@
   max-width: 980px;
   max-height: 90svh;
   overflow-y: auto;
-  background: #0a1b2d;
+  background: #0d0e12;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
   box-shadow: 0 50px 120px -20px rgba(0, 0, 0, 0.95);

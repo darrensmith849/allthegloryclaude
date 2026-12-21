@@ -882,7 +882,7 @@ export default function JustPfpPage() {
 
               <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Reveal delay={0.06}>
-                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#091c30]/70 backdrop-blur-md p-7">
+                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#0e1015]/80 backdrop-blur-md p-7">
                     <div className="jpfp-bracket-inner">
                       <div className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#d9b678]">
                         01 · The Network
@@ -896,7 +896,7 @@ export default function JustPfpPage() {
                 </Reveal>
 
                 <Reveal delay={0.12}>
-                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#091c30]/70 backdrop-blur-md p-7">
+                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#0e1015]/80 backdrop-blur-md p-7">
                     <div className="jpfp-bracket-inner">
                       <div className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#d9b678]">
                         02 · Digital Provenance
@@ -910,7 +910,7 @@ export default function JustPfpPage() {
                 </Reveal>
 
                 <Reveal delay={0.18}>
-                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#091c30]/70 backdrop-blur-md p-7">
+                  <div className="jpfp-bracket h-full rounded-xl border border-white/[0.08] bg-[#0e1015]/80 backdrop-blur-md p-7">
                     <div className="jpfp-bracket-inner">
                       <div className="jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#d9b678]">
                         03 · Why Collect

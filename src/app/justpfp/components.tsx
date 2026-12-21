@@ -8,27 +8,24 @@ import {
   useReducedMotion,
   useScroll,
   useSpring,
-  useTransform,
 } from "framer-motion";
 import { ARTWORKS, ARTWORK_MAP, CHAPTERS, HEDERA_TOKEN_ID, type Artwork, type Chapter } from "./data";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ==========================================================================
-   GALLERY BACKDROP — One unified No. 1195 multi-tone canvas (steel-cobalt,
-   sky-cyan, lavender-violet, orchid-pink) gliding smoothly as you scroll
+   GALLERY BACKDROP — Matte architectural museum obsidian + subtle rails + grain
    ========================================================================== */
 export function GalleryBackdrop() {
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
-
   return (
     <div className="jpfp-backdrop" aria-hidden="true">
-      <motion.div
-        className="jpfp-backdrop-canvas"
-        style={reduce ? undefined : { y }}
-      />
+      <div className="jpfp-backdrop-rails">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="jpfp-backdrop-grain" />
       <div className="jpfp-backdrop-vignette" />
     </div>
   );
