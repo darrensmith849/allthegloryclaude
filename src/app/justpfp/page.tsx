@@ -203,7 +203,7 @@ export default function JustPfpPage() {
                   className="jpfp-eyebrow"
                 >
                   <span className="jpfp-eyebrow-rule" aria-hidden="true" />
-                  <span>The JPFP Collection</span>
+                  <span>The JPFP Collection · A Premium Art Experience</span>
                 </motion.div>
 
                 <motion.h1
@@ -1058,11 +1058,17 @@ export default function JustPfpPage() {
               </div>
             </Reveal>
 
-            <div className="mt-20 pt-10 border-t border-white/[0.08] flex flex-col items-center gap-4">
-              <div className="jpfp-serif text-xl sm:text-2xl tracking-[0.2em] uppercase text-[#f3efe6]/90">
+            <div className="mt-20 pt-12 border-t border-white/[0.1] flex flex-col items-center gap-4">
+              <div className="w-11 h-11 rounded-lg overflow-hidden border border-white/[0.16] mb-1">
+                <img src="/jpfpa/logo.jpg" alt="Just PFP Art" className="w-full h-full object-cover" />
+              </div>
+              <div className="jpfp-serif text-xl sm:text-2xl tracking-[0.2em] uppercase text-[#f4f0e8]/95">
                 JUST PFP ART BY MARK RISE
               </div>
-              <div className="jpfp-serif italic text-lg text-[#939aa4]">
+              <div className="jpfp-mono text-[10px] uppercase tracking-[0.3em] text-[#e4c48a]">
+                A Premium Art Experience
+              </div>
+              <div className="jpfp-serif italic text-lg text-[#d4e0ec]/70">
                 Stay grounded.
               </div>
               <button
@@ -1071,7 +1077,7 @@ export default function JustPfpPage() {
                   window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
                   setEntranceOpen(true);
                 }}
-                className="mt-3 jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#59616c] hover:text-[#d9b678] transition-colors cursor-pointer"
+                className="mt-3 jpfp-mono text-[10px] uppercase tracking-[0.26em] text-[#d4e0ec]/50 hover:text-[#e4c48a] transition-colors cursor-pointer"
               >
                 Return to the Entrance
               </button>

@@ -32,7 +32,7 @@ const rajdhani = Rajdhani({
 });
 
 export const metadata: Metadata = {
-  title: { absolute: "Just PFP Art — The Premium Gallery" },
+  title: { absolute: "Just PFP Art — A Premium Art Experience" },
   description:
     "An editorial exploration of Just PFP Art, from the confirmed Originals to an evolving collection of art and identities.",
   robots: { index: false, follow: false },
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     apple: "/jpfpa/favicon.png",
   },
   openGraph: {
-    title: "Just PFP Art — The Premium Gallery",
+    title: "Just PFP Art — A Premium Art Experience",
     description:
       "Discover the Originals, collection chapters and curated exhibitions in the Just PFP Art premium gallery.",
     type: "website",
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Just PFP Art — The Premium Gallery",
+    title: "Just PFP Art — A Premium Art Experience",
     description:
       "Discover the Originals, collection chapters and curated exhibitions in the Just PFP Art premium gallery.",
     images: ["/jpfpa/hero-1195-static.jpg"],
