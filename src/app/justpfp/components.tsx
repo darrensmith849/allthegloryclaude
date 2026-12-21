@@ -8,89 +8,35 @@ import {
   useReducedMotion,
   useScroll,
   useSpring,
-  useTransform,
 } from "framer-motion";
-import { ARTWORKS, CHAPTERS, HEDERA_TOKEN_ID, type Artwork } from "./data";
+import { ARTWORKS, ARTWORK_MAP, CHAPTERS, HEDERA_TOKEN_ID, type Artwork, type Chapter } from "./data";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/* Deterministic starfield coordinates so SSR and client match identically */
-const STARS = [
-  { x: 6, y: 8, r: 0.9, o: 0.5 }, { x: 14, y: 19, r: 1.2, o: 0.35 }, { x: 22, y: 6, r: 0.8, o: 0.45 },
-  { x: 31, y: 14, r: 1.1, o: 0.6 }, { x: 42, y: 9, r: 0.8, o: 0.3 }, { x: 54, y: 18, r: 1.0, o: 0.4 },
-  { x: 66, y: 7, r: 1.3, o: 0.55 }, { x: 74, y: 15, r: 0.9, o: 0.4 }, { x: 83, y: 11, r: 1.1, o: 0.65 },
-  { x: 92, y: 20, r: 0.8, o: 0.45 }, { x: 8, y: 34, r: 1.1, o: 0.4 }, { x: 19, y: 42, r: 0.8, o: 0.5 },
-  { x: 29, y: 31, r: 1.0, o: 0.35 }, { x: 38, y: 48, r: 1.2, o: 0.5 }, { x: 51, y: 37, r: 0.8, o: 0.3 },
-  { x: 63, y: 28, r: 1.1, o: 0.55 }, { x: 71, y: 41, r: 0.9, o: 0.45 }, { x: 85, y: 33, r: 1.3, o: 0.6 },
-  { x: 94, y: 46, r: 0.9, o: 0.4 }, { x: 11, y: 61, r: 0.8, o: 0.5 }, { x: 24, y: 57, r: 1.2, o: 0.45 },
-  { x: 35, y: 68, r: 0.9, o: 0.35 }, { x: 47, y: 62, r: 1.1, o: 0.55 }, { x: 58, y: 71, r: 0.8, o: 0.4 },
-  { x: 69, y: 59, r: 1.2, o: 0.6 }, { x: 79, y: 66, r: 0.9, o: 0.45 }, { x: 89, y: 58, r: 1.0, o: 0.5 },
-  { x: 7, y: 82, r: 1.0, o: 0.45 }, { x: 18, y: 89, r: 1.2, o: 0.55 }, { x: 33, y: 84, r: 0.8, o: 0.35 },
-  { x: 46, y: 91, r: 1.1, o: 0.5 }, { x: 61, y: 83, r: 0.9, o: 0.45 }, { x: 73, y: 92, r: 1.3, o: 0.6 },
-  { x: 86, y: 85, r: 0.8, o: 0.4 }, { x: 95, y: 79, r: 1.1, o: 0.55 },
-  /* Subtle constellation cluster upper-right (weareheroes.one motif) */
-  { x: 67, y: 18, r: 1.4, o: 0.55 }, { x: 70, y: 21, r: 1.1, o: 0.4 }, { x: 65, y: 23, r: 1.2, o: 0.5 },
-  { x: 72, y: 17, r: 0.9, o: 0.45 }, { x: 75, y: 22, r: 1.3, o: 0.55 }, { x: 68, y: 26, r: 1.0, o: 0.35 },
-];
-
-const GLINTS = [
-  { x: 37, y: 16 },
-  { x: 76, y: 14 },
-  { x: 16, y: 64 },
-  { x: 84, y: 74 },
-];
-
 /* ==========================================================================
-   GALLERY BACKDROP — Living midnight starfield + gentle scroll parallax
+   GALLERY BACKDROP — Deep cobalt-slate vignette (Matched to No. 1195, NO stars)
    ========================================================================== */
 export function GalleryBackdrop() {
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const starY = useTransform(scrollYProgress, [0, 1], ["0%", "-6%"]);
-
   return (
     <div className="jpfp-backdrop" aria-hidden="true">
-      <motion.svg
-        style={reduce ? undefined : { y: starY }}
-        viewBox="0 0 100 100"
-        preserveAspectRatio="xMidYMid slice"
-        className="jpfp-stars-svg"
-      >
-        {STARS.map((s, i) => (
-          <circle
-            key={i}
-            cx={s.x}
-            cy={s.y}
-            r={s.r * 0.085}
-            fill={i % 5 === 0 ? "#d9b678" : "#f3efe6"}
-            opacity={s.o}
-          />
-        ))}
-        {GLINTS.map((g, i) => (
-          <g key={`glint-${i}`} opacity={0.35} stroke="#f3efe6" strokeWidth={0.055}>
-            <line x1={g.x - 0.55} y1={g.y} x2={g.x + 0.55} y2={g.y} />
-            <line x1={g.x} y1={g.y - 0.55} x2={g.x} y2={g.y + 0.55} />
-          </g>
-        ))}
-      </motion.svg>
       <div className="jpfp-backdrop-vignette" />
     </div>
   );
 }
 
 /* ==========================================================================
-   JOURNEY SPINE — Scroll-drawn dotted S-curve with glowing traveller dot
+   JOURNEY SPINE — Scroll-drawn dotted S-curve with crisp circular traveller dot
    ========================================================================== */
 export function JourneySpine({
   containerRef,
-  waves = 5,
+  waves = 4,
 }: {
   containerRef: React.RefObject<HTMLElement | null>;
   waves?: number;
 }) {
   const reduce = useReducedMotion();
   const pathRef = useRef<SVGPathElement>(null);
-  const [dotPos, setDotPos] = useState({ x: 48, y: 0 });
+  const [dotPct, setDotPct] = useState({ x: 50, y: 0 });
   const [clipHeight, setClipHeight] = useState(0);
 
   const viewHeight = waves * 320;
@@ -99,8 +45,8 @@ export function JourneySpine({
     for (let i = 0; i < waves; i++) {
       const y0 = i * 320;
       const dir = i % 2 === 0 ? 1 : -1;
-      const cx1 = 48 + dir * 30;
-      const cx2 = 48 - dir * 30;
+      const cx1 = 48 + dir * 28;
+      const cx2 = 48 - dir * 28;
       d += ` C ${cx1} ${y0 + 105}, ${cx2} ${y0 + 215}, 48 ${y0 + 320}`;
     }
     return d;
@@ -124,7 +70,7 @@ export function JourneySpine({
     try {
       const len = el.getTotalLength();
       const pt = el.getPointAtLength(p * len);
-      setDotPos({ x: pt.x, y: pt.y });
+      setDotPct({ x: (pt.x / 96) * 100, y: (pt.y / viewHeight) * 100 });
       setClipHeight(pt.y);
     } catch {
       /* SVG not yet measured */
@@ -134,7 +80,7 @@ export function JourneySpine({
   useEffect(() => {
     if (reduce) {
       setClipHeight(viewHeight);
-      setDotPos({ x: 48, y: viewHeight * 0.5 });
+      setDotPct({ x: 50, y: 50 });
     }
   }, [reduce, viewHeight]);
 
@@ -151,11 +97,6 @@ export function JourneySpine({
           <clipPath id={clipId}>
             <rect x="0" y="0" width="96" height={Math.max(0, clipHeight)} />
           </clipPath>
-          <radialGradient id="jpfp-dot-halo" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-            <stop offset="35%" stopColor="#f3efe6" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#d9b678" stopOpacity="0" />
-          </radialGradient>
         </defs>
 
         {/* Faint full dotted guide curve */}
@@ -163,7 +104,7 @@ export function JourneySpine({
           ref={pathRef}
           d={pathD}
           fill="none"
-          stroke="rgba(243, 239, 230, 0.16)"
+          stroke="rgba(244, 240, 232, 0.18)"
           strokeWidth="1.25"
           strokeDasharray="2 7"
           strokeLinecap="round"
@@ -173,17 +114,19 @@ export function JourneySpine({
         <path
           d={pathD}
           fill="none"
-          stroke="rgba(243, 239, 230, 0.72)"
+          stroke="rgba(244, 240, 232, 0.78)"
           strokeWidth="1.35"
           strokeDasharray="2 7"
           strokeLinecap="round"
           clipPath={`url(#${clipId})`}
         />
-
-        {/* Luminous traveller dot */}
-        <circle cx={dotPos.x} cy={dotPos.y} r="13" fill="url(#jpfp-dot-halo)" />
-        <circle cx={dotPos.x} cy={dotPos.y} r="3.4" fill="#ffffff" />
       </svg>
+
+      {/* Crisp circular traveller dot (never stretched by SVG aspect ratio) */}
+      <span
+        className="jpfp-traveller-dot"
+        style={{ left: `${dotPct.x}%`, top: `${dotPct.y}%` }}
+      />
     </div>
   );
 }
@@ -269,29 +212,21 @@ export function PrivateEntrance({
     >
       <div className="jpfp-curtain jpfp-curtain-left" />
       <div className="jpfp-curtain jpfp-curtain-right" />
-      <div className="jpfp-entrance-glow" aria-hidden="true" />
 
-      <div className="jpfp-entrance-card jpfp-bracket">
-        <div className="jpfp-bracket-inner">
-          <div className="flex flex-col items-center">
-            <div className="jpfp-mono text-[10px] uppercase tracking-[0.34em] text-[#989288] mb-5">
-              HEDERA · {HEDERA_TOKEN_ID}
-            </div>
-            <h2 id="private-title" className="jpfp-entrance-title">
-              JUST PFP ART
-            </h2>
-            <p className="jpfp-entrance-sub">A PRIVATE ART EXPERIENCE</p>
-            <button
-              type="button"
-              onClick={handleEnter}
-              aria-label="Enter the gallery"
-              className="jpfp-entrance-btn"
-            >
-              <span>ENTER THE GALLERY</span>
-              <span aria-hidden="true">↗</span>
-            </button>
-          </div>
-        </div>
+      <div className="jpfp-entrance-card">
+        <h2 id="private-title" className="jpfp-entrance-title">
+          JUST PFP ART
+        </h2>
+        <p className="jpfp-entrance-sub">A PRIVATE ART EXPERIENCE</p>
+        <button
+          type="button"
+          onClick={handleEnter}
+          aria-label="Enter the gallery"
+          className="jpfp-entrance-btn"
+        >
+          <span className="jpfp-entrance-btn-label">ENTER THE GALLERY</span>
+          <span aria-hidden="true">↗</span>
+        </button>
       </div>
     </div>
   );
@@ -416,33 +351,31 @@ export function ArtworkPlate({
     <button
       type="button"
       onClick={() => onSelect(artwork)}
-      className={`jpfp-plate jpfp-bracket group ${className}`}
+      className={`jpfp-plate group ${className}`}
     >
-      <div className="jpfp-bracket-inner flex flex-col flex-1">
-        <div className="jpfp-plate-media">
-          {artwork.videoSrc && !reduce ? (
-            <video autoPlay loop muted playsInline poster={artwork.src}>
-              <source src={artwork.videoSrc} type="video/mp4" />
-            </video>
-          ) : (
-            <img src={artwork.src} alt={artwork.title} loading="lazy" />
+      <div className="jpfp-plate-media w-full">
+        {artwork.videoSrc && !reduce ? (
+          <video autoPlay loop muted playsInline poster={artwork.src}>
+            <source src={artwork.videoSrc} type="video/mp4" />
+          </video>
+        ) : (
+          <img src={artwork.src} alt={artwork.title} loading="lazy" />
+        )}
+      </div>
+      <div className="mt-4 flex items-baseline justify-between gap-3 w-full">
+        <div>
+          <div className="jpfp-serif text-xl sm:text-2xl text-[#f4f0e8] leading-snug">
+            {caption ?? artwork.serial}
+          </div>
+          {subcaption && (
+            <div className="jpfp-mono text-[10px] uppercase tracking-[0.2em] text-[#d4e0ec]/65 mt-1">
+              {subcaption}
+            </div>
           )}
         </div>
-        <div className="mt-3.5 flex items-baseline justify-between gap-3 px-0.5">
-          <div>
-            <div className="jpfp-serif text-lg text-[#f3efe6] leading-snug">
-              {caption ?? artwork.serial}
-            </div>
-            {subcaption && (
-              <div className="jpfp-mono text-[10px] uppercase tracking-[0.2em] text-[#989288] mt-1">
-                {subcaption}
-              </div>
-            )}
-          </div>
-          <span className="jpfp-mono text-[10px] uppercase tracking-[0.2em] text-[#5e5a53] group-hover:text-[#d9b678] transition-colors">
-            View ↗
-          </span>
-        </div>
+        <span className="jpfp-mono text-[10px] uppercase tracking-[0.2em] text-[#d4e0ec]/45 group-hover:text-[#e4c48a] transition-colors">
+          View ↗
+        </span>
       </div>
     </button>
   );
@@ -866,6 +799,112 @@ export function QueryModal({
                     No matching specimens or sections.
                   </div>
                 )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ==========================================================================
+   CHAPTER MODAL — Full verbatim chapter story + large artworks on click
+   ========================================================================== */
+export function ChapterModal({
+  chapter,
+  onClose,
+  onSelectArtwork,
+}: {
+  chapter: Chapter | null;
+  onClose: () => void;
+  onSelectArtwork: (a: Artwork) => void;
+}) {
+  const reduce = useReducedMotion();
+
+  useEffect(() => {
+    if (!chapter) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [chapter, onClose]);
+
+  return (
+    <AnimatePresence>
+      {chapter && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={chapter.title}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          onClick={onClose}
+          className="jpfp-modal-backdrop"
+        >
+          <motion.div
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.98 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.35, ease: EASE }}
+            onClick={(e) => e.stopPropagation()}
+            className="jpfp-modal-panel p-6 sm:p-10"
+          >
+            <div className="flex items-center justify-between gap-4 pb-5 border-b border-white/[0.1]">
+              <div
+                className="jpfp-mono text-[11px] uppercase tracking-[0.28em]"
+                style={{ color: chapter.accent }}
+              >
+                {chapter.label} / {chapter.title}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="jpfp-cmd-btn px-2.5"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-7 max-w-2xl">
+              <h3 className="jpfp-h2">{chapter.storyHeading}</h3>
+              {chapter.storySubtitle && (
+                <p className="jpfp-serif italic text-2xl text-[#d4e0ec]/70 mt-2">
+                  {chapter.storySubtitle}
+                </p>
+              )}
+              <div className="mt-6 space-y-4 jpfp-body">
+                {chapter.paragraphs.map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              </div>
+              <div
+                className="mt-6 jpfp-mono text-[11px] uppercase tracking-[0.26em]"
+                style={{ color: chapter.accent }}
+              >
+                {chapter.closing}
+              </div>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-6">
+              {chapter.artworkIds.map((id) => {
+                const art = ARTWORK_MAP[id];
+                if (!art) return null;
+                return (
+                  <ArtworkPlate
+                    key={art.id}
+                    artwork={art}
+                    caption={art.title}
+                    onSelect={(a) => {
+                      onClose();
+                      onSelectArtwork(a);
+                    }}
+                  />
+                );
+              })}
             </div>
           </motion.div>
         </motion.div>
