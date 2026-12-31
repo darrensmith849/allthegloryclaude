@@ -3,10 +3,11 @@
 // src/lib/study/days-api.ts.
 import { daysApi } from "@/lib/study/days-api";
 import { OWNER_SCOPE } from "@/lib/study/scope";
+import { ownerYear } from "@/lib/study/year";
 
 export const dynamic = "force-dynamic";
 
 const api = daysApi(async () => OWNER_SCOPE);
-export const GET = api.GET;
-export const PUT = api.PUT;
-export const PATCH = api.PATCH;
+export const GET = ownerYear(api.GET);
+export const PUT = ownerYear(api.PUT);
+export const PATCH = ownerYear(api.PATCH);

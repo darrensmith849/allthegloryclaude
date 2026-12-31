@@ -1,14 +1,15 @@
 "use client";
 
 // "Go to Day" - type a day of the reading plan (from the book or the Bible
-// App) and open it: Day 1 is the plan's first page, 1 January 2026, for
+// App) and open it: Day 1 is the plan's first page, 1 January, for
 // everyone - the group's days, Daniel's videos and members' journals.
 
 import { useState } from "react";
 import { planPage } from "@/lib/study/plan";
+import { shownDay } from "@/lib/study/year";
 
 const long = (d: string) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+  new Date(`${shownDay(d)}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
 
 export function DayJump({ onGo }: { onGo: (day: string) => void }) {
   const [n, setN] = useState("");

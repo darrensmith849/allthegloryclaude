@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStudyClient, type StudyClient } from "@/lib/study/client";
+import { shownDays } from "@/lib/study/year";
 import type { BibleWord } from "./types";
 
 type Op =
@@ -129,7 +130,8 @@ class WordsStore {
 
   load(): Promise<void> {
     if (this.loading) return this.loading;
-    this.words = read<BibleWord[]>(this.cacheKey, []);
+    const kept = read<BibleWord[]>(this.cacheKey, []);
+    this.words = this.c.kind === "owner" ? shownDays(kept) : kept; // see lib/study/year.ts
     this.loading = (async () => {
       await this.flush(); // anything saved while offline goes first
       try {
@@ -147,7 +149,8 @@ class WordsStore {
             : changed;
           if (data.syncedAt) write(this.syncedKey, data.syncedAt);
           // Keep anything still waiting to be sent on top of the server copy.
-          for (const op of read<Op[]>(this.pendingKey, [])) next = applyOp(next, op);
+          const waiting = read<Op[]>(this.pendingKey, []);
+          for (const op of this.c.kind === "owner" ? shownDays(waiting) : waiting) next = applyOp(next, op);
           this.words = next;
           write(this.cacheKey, next);
         }

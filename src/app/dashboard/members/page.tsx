@@ -11,6 +11,7 @@ import type { ReadingMode, SignupMode, StudySettings } from "@/lib/study/members
 import { EmailHealth } from "@/components/dashboard/email-health";
 import { useDashUser } from "@/lib/dashboard/who";
 import { planDay } from "@/lib/dashboard/notes";
+import { shownDay, storedDay } from "@/lib/study/year";
 
 interface Invite {
   code: string;
@@ -455,7 +456,7 @@ export default function MembersPage() {
             {settings?.hold ? (
               <>
                 <p className="dash-word-hint">
-                  Your notes from <strong>{longDate(settings.hold.from)}</strong> to <strong>{longDate(settings.hold.to)}</strong>{" "}
+                  Your notes from <strong>{longDate(shownDay(settings.hold.from))}</strong> to <strong>{longDate(shownDay(settings.hold.to))}</strong>{" "}
                   (Day {planDay(settings.hold.from).n} on) are kept from members until their own reading reaches each day. You
                   still see and write on them as normal.
                 </p>
@@ -507,7 +508,7 @@ export default function MembersPage() {
                     type="button"
                     className="dash-btn dash-btn-primary"
                     disabled={!holdFrom || !holdTo || holdFrom > holdTo}
-                    onClick={() => void saveSettings({ hold: { from: holdFrom, to: holdTo } })}
+                    onClick={() => void saveSettings({ hold: { from: storedDay(holdFrom), to: storedDay(holdTo) } })}
                   >
                     Keep private
                   </button>

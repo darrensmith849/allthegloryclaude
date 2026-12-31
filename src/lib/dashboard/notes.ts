@@ -11,6 +11,7 @@
 
 import { BOOKS, bookId } from "./bible-books";
 import { foldText } from "./words";
+import { shownDay } from "@/lib/study/year";
 
 export interface StudyNote {
   id: string;
@@ -67,10 +68,11 @@ export function shiftDay(iso: string, days: number): string {
   return isoOf(d);
 }
 
-// "Sat 27 September" (with the year only when it isn't this year).
+// "Sat 27 September" (with the year only when it isn't this year). The
+// study's days show in its current year - see lib/study/year.ts.
 export function dayLabel(iso: string | null, opts: { weekday?: boolean } = {}): string {
   if (!iso) return "";
-  const d = dateOf(iso);
+  const d = dateOf(shownDay(iso));
   const year = d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : "";
   return `${opts.weekday === false ? "" : `${WEEKDAYS[d.getDay()]} `}${d.getDate()} ${MONTHS[d.getMonth()]}${year}`;
 }

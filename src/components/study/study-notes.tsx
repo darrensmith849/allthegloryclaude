@@ -36,6 +36,7 @@ import { WordRow } from "@/components/dashboard/word-entry";
 import { useWords } from "@/lib/dashboard/words-store";
 import { useStudyClient, type StudyClient } from "@/lib/study/client";
 import { bibleAppDay, bookDate, inPlan, nextPage, PLAN, PLAN_END, STUDY_START } from "@/lib/study/plan";
+import { shownByDay, shownDay, shownDays, storedDay } from "@/lib/study/year";
 import { matchesWord } from "@/lib/dashboard/words";
 import { isSameMonth, monthGrid, shiftMonth, startOfMonth } from "@/lib/dashboard/dates";
 import {
@@ -126,6 +127,12 @@ export function StudyNotes() {
   const DRAFT_KEY = client.key("drafts"); // unsaved writing, per day
   const SECTIONS_KEY = client.key("sections"); // which day sections are open
   const send = <T,>(method: string, body?: unknown, query = "") => request<T>(client, method, body, query);
+  // The owner's days show in his current year (lib/study/year.ts); members
+  // keep to the plan's own pages.
+  const own = client.kind === "owner";
+  const onCal = (d: string) => (own ? shownDay(d) : d);
+  const calToday = () => onCal(todayDay());
+  const ownStart = shownDay(STUDY_START); // his calendar's first page
   const { words: allWords, remove: removeWordById, deleted: deletedWords, restore: restoreWord } = useWords();
   const [openWord, setOpenWord] = useState<string | null>(null);
   const [notes, setNotes] = useState<StudyNote[]>([]);
@@ -142,9 +149,9 @@ export function StudyNotes() {
       // device's last copy; checked again once their days load).
       return nextPage(Object.values(readStore<Record<string, StudyDay>>(DAYS_KEY, {})).filter((d) => d.readAt).map((d) => d.day));
     }
-    return todayDay();
+    return calToday();
   });
-  const [month, setMonth] = useState<string>(() => startOfMonth(isDay(day) ? day : todayDay()));
+  const [month, setMonth] = useState<string>(() => startOfMonth(isDay(day) ? day : calToday()));
   const [calView, setCalView] = useState<"month" | "year">("month");
   const [sections, setSections] = useState<{ notes: boolean; words: boolean; names?: boolean; study?: boolean; weekly?: boolean }>({
     notes: true,
@@ -262,7 +269,8 @@ export function StudyNotes() {
   // Instant load from the last copy, then the server. Opens on ?day= when
   // given (e.g. back from the reader view), else the latest note's day.
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("day");
+    const linked = new URLSearchParams(window.location.search).get("day");
+    const asked = linked && onCal(linked);
     const open = (list: StudyNote[]) => {
       const d = isDay(asked) || asked === STARRED || asked === TRASH ? asked : latestNote(list)?.day;
       if (d) {
@@ -270,10 +278,12 @@ export function StudyNotes() {
         if (isDay(d)) setMonth(startOfMonth(d));
       }
     };
-    const cachedNotes = readStore<StudyNote[]>(CACHE_KEY, []);
+    const keptNotes = readStore<StudyNote[]>(CACHE_KEY, []);
+    const cachedNotes = own ? shownDays(keptNotes) : keptNotes;
     setNotes(cachedNotes);
     open(cachedNotes);
-    setDrafts(readStore<Record<string, string>>(DRAFT_KEY, {}));
+    const keptDrafts = readStore<Record<string, string>>(DRAFT_KEY, {});
+    setDrafts(own ? shownByDay(keptDrafts, (a, b) => `${a}\n${b}`) : keptDrafts);
     setSections(readStore(SECTIONS_KEY, { notes: true, words: true }));
     // After the first load only what changed is fetched (with a minute of
     // overlap) and merged into the copy on this device.
@@ -290,7 +300,8 @@ export function StudyNotes() {
       .catch((e: Error) => setOffline(`${e.message} Showing the copy saved on this device.`))
       .finally(() => setLoaded(true));
 
-    const cachedDays = readStore<Record<string, StudyDay>>(DAYS_KEY, {});
+    const keptDays = readStore<Record<string, StudyDay>>(DAYS_KEY, {});
+    const cachedDays = own ? shownByDay(keptDays) : keptDays;
     setDays(cachedDays);
     fetch(client.daysApi, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -308,7 +319,7 @@ export function StudyNotes() {
 
   // Open the owner's study in this day and bring it into view.
   function showStudy(scroll = true) {
-    if (!isDay(day)) openDay(planMode ? nextDay : todayDay());
+    if (!isDay(day)) openDay(planMode ? nextDay : calToday());
     setSections((s) => {
       const next = { ...s, study: true };
       writeStore(SECTIONS_KEY, next);
@@ -430,6 +441,7 @@ export function StudyNotes() {
         setDay((d) => {
           if (!isDay(d)) return d;
           const next = shiftDay(d, e.key === "ArrowLeft" ? -1 : 1);
+          if (own && next < ownStart) return d;
           setMonth(startOfMonth(next));
           return next;
         });
@@ -470,7 +482,8 @@ export function StudyNotes() {
     });
   }
 
-  function openDay(d: string) {
+  function openDay(to: string) {
+    const d = onCal(to);
     setDay(d);
     setDayEdit(null);
     if (isDay(d)) setMonth(startOfMonth(d));
@@ -576,7 +589,7 @@ export function StudyNotes() {
   // The owner: the furthest group day he's written (Genesis on, before his
   // held New Testament days) - for "Next · Day N".
   const startLatest = useMemo(
-    () => liveNotes.map((n) => n.day).filter((d): d is string => Boolean(d && inPlan(d) && !inHold(d, hold))).sort().pop() ?? null,
+    () => liveNotes.map((n) => n.day).filter((d): d is string => Boolean(d && inPlan(storedDay(d)) && !inHold(d, hold))).sort().pop() ?? null,
     [liveNotes, hold],
   );
   // Members open on where they're up to (once, unless a day was asked for).
@@ -1026,9 +1039,9 @@ export function StudyNotes() {
 
   const grid = useMemo(() => monthGrid(month), [month]);
   // Members: "today" is their next reading.
-  const today = planMode ? nextDay : todayDay();
-  // Members' calendar stays on the plan's pages.
-  const keepInPlan = (m: string) => (!planMode ? m : m < STUDY_START ? STUDY_START : m > startOfMonth(PLAN_END) ? startOfMonth(PLAN_END) : m);
+  const today = planMode ? nextDay : calToday();
+  // Members' calendar stays on the plan's pages; the owner's starts at his first page.
+  const keepInPlan = (m: string) => (!planMode ? (m < ownStart ? ownStart : m) : m < STUDY_START ? STUDY_START : m > startOfMonth(PLAN_END) ? startOfMonth(PLAN_END) : m);
 
   // Reading progress: days ticked as read this year, and the run of days
   // read up to today (or yesterday, so it isn't lost before today's reading).
@@ -1096,7 +1109,7 @@ export function StudyNotes() {
           )}
           <a
             className="journal-tool"
-            href={`${client.printUrl}?month=${(isDay(day) ? day : todayDay()).slice(0, 7)}`}
+            href={`${client.printUrl}?month=${(isDay(day) ? day : calToday()).slice(0, 7)}`}
             title="Lay out a month or a year of your journal to print or save as PDF"
           >
             <span className="journal-tool-icon" aria-hidden>⎙</span>
@@ -1131,7 +1144,7 @@ export function StudyNotes() {
             </p>
           </div>
           <div className="journal-start-actions">
-            <button type="button" className="dash-btn dash-btn-primary dash-note-nav" onClick={() => goToDay(STUDY_START)}>
+            <button type="button" className="dash-btn dash-btn-primary dash-note-nav" onClick={() => goToDay(ownStart)}>
               Open Day 1
             </button>
             {startLatest && (
@@ -1149,7 +1162,7 @@ export function StudyNotes() {
           onDay={(d) => goToDay(d)}
           onPlain={() => {
             // "My journal" from the bin or starred: back to the reading day.
-            if (day === TRASH || day === STARRED) openDay(planMode ? nextDay : todayDay());
+            if (day === TRASH || day === STARRED) openDay(planMode ? nextDay : calToday());
           }}
           onDaniel={() => {
             if (client.studyUrl) showStudy(!window.matchMedia("(max-width: 1100px)").matches);
@@ -1364,6 +1377,7 @@ export function StudyNotes() {
                         key={d}
                         type="button"
                         onClick={() => pickDay(d)}
+                        disabled={own && d < ownStart}
                         className={`dash-note-cal-day ${isSameMonth(d, month) ? "" : "is-other"} ${d === today ? "is-today" : ""} ${
                           d === day ? "is-selected" : ""
                         } ${count || hasWords ? "has-notes" : ""} ${read ? "is-read" : ""} ${study ? "has-study" : ""} ${starredDay ? "is-starred" : ""}`}
@@ -1519,7 +1533,7 @@ export function StudyNotes() {
                         type="button"
                         className="dash-btn dash-btn-ghost dash-note-nav"
                         onClick={() => openDay(shiftDay(day, -1))}
-                        disabled={planMode && day <= STUDY_START}
+                        disabled={day <= (planMode ? STUDY_START : ownStart)}
                         aria-label="Previous day"
                       >
                         ‹
@@ -1548,11 +1562,11 @@ export function StudyNotes() {
                   onOpenStudyDay={(d) => {
                     // The same page in the plan (members) or this year, where the study sits next to their own notes.
                     setQuery("");
-                    openDay(`${(planMode ? STUDY_START : todayDay()).slice(0, 4)}-${d.slice(5)}`);
+                    openDay(`${(planMode ? STUDY_START : calToday()).slice(0, 4)}-${d.slice(5)}`);
                     showStudy();
                   }}
                   onAddVerse={(ref) => {
-                    const target = isDay(day) ? day : todayDay();
+                    const target = isDay(day) ? day : calToday();
                     if (target !== day) openDay(target);
                     const current = drafts[target] ?? "";
                     setDraft(target, `${current ? `${current.replace(/\s*$/, "")}\n` : ""}${ref} - `);
@@ -1754,7 +1768,7 @@ export function StudyNotes() {
                         key={day}
                         on={studyOn.has(day.slice(5)) ? day.slice(5) : undefined}
                         author={client.studyAuthor}
-                        onOpenDay={(d) => openDay(`${(planMode ? STUDY_START : todayDay()).slice(0, 4)}-${d.slice(5)}`)}
+                        onOpenDay={(d) => openDay(`${(planMode ? STUDY_START : calToday()).slice(0, 4)}-${d.slice(5)}`)}
                       />
                     )}
                   </div>

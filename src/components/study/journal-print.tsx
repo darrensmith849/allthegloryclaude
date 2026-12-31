@@ -10,7 +10,8 @@ import { NoteText } from "@/components/dashboard/note-text";
 import type { BibleWord } from "@/lib/dashboard/types";
 import { dayLabel, formatPassage, passageOf, planDay, readingOrder, todayDay, type StudyDay, type StudyNote } from "@/lib/dashboard/notes";
 import { useStudyClient } from "@/lib/study/client";
-import { bookDate, inPlan } from "@/lib/study/plan";
+import { bookDate, inPlan, STUDY_START } from "@/lib/study/plan";
+import { shownDay } from "@/lib/study/year";
 
 type Range = "month" | "year";
 
@@ -30,9 +31,13 @@ export function JournalPrint({ name }: { name?: string }) {
   const [year, setYear] = useState("");
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get("month");
-    setMonth(asked && /^\d{4}-\d{2}$/.test(asked) ? asked : todayDay().slice(0, 7));
-    setYear(todayDay().slice(0, 4));
-  }, []);
+    // The owner's calendar year, or (members) the plan's own pages.
+    const own = client.kind === "owner";
+    const today = own ? shownDay(todayDay()) : `${STUDY_START.slice(0, 4)}${todayDay().slice(4)}`;
+    const month = asked && /^\d{4}-\d{2}$/.test(asked) ? asked : today.slice(0, 7);
+    setMonth(own ? shownDay(month) : month);
+    setYear(today.slice(0, 4));
+  }, [client.kind]);
   const [starredOnly, setStarredOnly] = useState(false);
   const [withWords, setWithWords] = useState(true);
 

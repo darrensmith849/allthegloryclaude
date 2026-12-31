@@ -3,10 +3,11 @@
 // src/lib/study/names-api.ts.
 import { namesApi } from "@/lib/study/names-api";
 import { OWNER_SCOPE } from "@/lib/study/scope";
+import { ownerYear } from "@/lib/study/year";
 
 export const dynamic = "force-dynamic";
 
 const api = namesApi(async () => OWNER_SCOPE);
-export const GET = api.GET;
-export const POST = api.POST;
-export const DELETE = api.DELETE;
+export const GET = ownerYear(api.GET);
+export const POST = ownerYear(api.POST);
+export const DELETE = ownerYear(api.DELETE);

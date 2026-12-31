@@ -14,6 +14,7 @@ import { ShareDay } from "@/components/study/share-day";
 import { isSameMonth, monthGrid, shiftMonth, startOfMonth } from "@/lib/dashboard/dates";
 import { dayLabel, formatPassage, passageOf, planDay, todayDay, type StudyDay } from "@/lib/dashboard/notes";
 import { bibleAppDay, STUDY_HEART } from "@/lib/study/plan";
+import { shownDay, shownDays, storedDay } from "@/lib/study/year";
 import { DayVideo } from "./day-video";
 import type { ReaderData } from "@/lib/study/types";
 
@@ -52,6 +53,9 @@ function ReaderInner({ basePath, preview, back, badge, member }: Props) {
     let live = true;
     setLoading(true);
     const qs = new URLSearchParams(query);
+    // The study's days show in its current year - see lib/study/year.ts.
+    const wanted = qs.get("day");
+    if (wanted) qs.set("day", storedDay(wanted));
     if (preview) qs.set("preview", "1");
     fetch(`/api/study/read?${qs}`, { cache: "no-store" })
       .then(async (r) => {
@@ -62,7 +66,7 @@ function ReaderInner({ basePath, preview, back, badge, member }: Props) {
           return;
         }
         setError(null);
-        setData(body);
+        setData(shownDays(body));
       })
       .catch(() => live && setError({ message: "Couldn't reach the study - check your connection." }))
       .finally(() => live && setLoading(false));
@@ -115,7 +119,7 @@ function ReaderInner({ basePath, preview, back, badge, member }: Props) {
   }, [days]);
 
   // The calendar shows the month of the open day.
-  const today = todayDay();
+  const today = shownDay(todayDay());
   const dayset = useMemo(() => new Set(days), [days]);
   const [month, setMonth] = useState<string | null>(null);
   useEffect(() => {

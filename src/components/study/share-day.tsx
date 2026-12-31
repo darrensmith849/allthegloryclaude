@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { dayLabel, planDay } from "@/lib/dashboard/notes";
 import { drawDayCard } from "@/lib/study/share-card";
+import { storedDay } from "@/lib/study/year";
 import { ShareLink } from "./share-link";
 
 export function ShareDay({ day, title, takeaway, author, className = "" }: {
@@ -54,7 +55,7 @@ export function ShareDay({ day, title, takeaway, author, className = "" }: {
   }, [open, day, title, takeaway, author]);
 
   const name = `the-study-day-${planDay(day).n}.png`;
-  const link = `${origin}/the-study/day/${day}`;
+  const link = `${origin}/the-study/day/${storedDay(day)}`;
 
   return (
     <>

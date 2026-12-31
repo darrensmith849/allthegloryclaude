@@ -12,6 +12,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/lib/analytics/store";
 import { isSignedIn } from "@/lib/admin-auth";
 import { isDay } from "@/lib/dashboard/notes";
+import { storedDay } from "@/lib/study/year";
 import { addVideoNotice, pushToMembers } from "@/lib/study/notices";
 
 export const dynamic = "force-dynamic";
@@ -26,16 +27,17 @@ export async function POST(req: Request) {
   }
   const body = (await req.json().catch(() => ({}))) as { notify?: unknown };
   if (!isDay(body.notify)) return Response.json({ error: "Which day?" }, { status: 400 });
+  const day = storedDay(body.notify); // shown in 2027, kept under 2026
   const row = await db
     .prepare("SELECT video, shared FROM study_days WHERE day = ?1")
-    .bind(body.notify)
+    .bind(day)
     .first<{ video: string | null; shared: number }>();
   if (!row?.video) return Response.json({ error: "There's no video on that day." }, { status: 404 });
   const last = await db
     .prepare("SELECT day_to FROM study_notices WHERE day = ?1 ORDER BY created_at DESC LIMIT 1")
-    .bind(body.notify)
+    .bind(day)
     .first<{ day_to: string | null }>();
-  await addVideoNotice(db, { day: body.notify, dayTo: last?.day_to ?? null, video: row.video });
+  await addVideoNotice(db, { day, dayTo: last?.day_to ?? null, video: row.video });
   const job = pushToMembers(db, process.env.VAPID_PRIVATE_JWK).catch((e) => console.error("video push:", e));
   try {
     const { ctx } = await getCloudflareContext({ async: true });
