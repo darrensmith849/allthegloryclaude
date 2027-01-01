@@ -35,6 +35,19 @@ import { inHold, type Hold } from "@/lib/study/hold";
 import { WordRow } from "@/components/dashboard/word-entry";
 import { useWords } from "@/lib/dashboard/words-store";
 import { useStudyClient, type StudyClient } from "@/lib/study/client";
+import {
+  applyDay,
+  applyName,
+  applyNote,
+  change,
+  draftNotes,
+  newId,
+  SENT_EVENT,
+  withKeptDays,
+  withKeptNames,
+  withKeptNotes,
+  type Change,
+} from "@/lib/study/outbox";
 import { bibleAppDay, bookDate, inPlan, nextPage, PLAN, PLAN_END, STUDY_START } from "@/lib/study/plan";
 import { shownByDay, shownDay, shownDays, storedDay } from "@/lib/study/year";
 import { matchesWord } from "@/lib/dashboard/words";
@@ -190,23 +203,35 @@ export function StudyNotes() {
   const [savedNames, setSavedNames] = useState<SavedName[]>([]);
   const [openName, setOpenName] = useState<string | null>(null);
   useEffect(() => {
-    fetch(client.namesApi, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { names?: SavedName[] } | null) => d?.names && setSavedNames(d.names))
-      .catch(() => {});
-  }, [client.namesApi]);
+    const key = client.key("names"); // this device's copy, for no internet
+    const load = () =>
+      fetch(client.namesApi, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { names?: SavedName[] } | null) => {
+          if (!d?.names) return;
+          const names = withKeptNames(client, d.names);
+          setSavedNames(names);
+          writeStore(key, names);
+        })
+        .catch(() => {});
+    setSavedNames(withKeptNames(client, readStore<SavedName[]>(key, [])));
+    void load();
+    window.addEventListener(SENT_EVENT, load);
+    return () => window.removeEventListener(SENT_EVENT, load);
+  }, [client]);
+  const putNames = (f: (list: SavedName[]) => SavedName[]) =>
+    setSavedNames((list) => {
+      const next = f(list);
+      writeStore(client.key("names"), next);
+      return next;
+    });
   async function saveName(n: NameToSave): Promise<boolean> {
     if (!isDay(day)) return false;
     try {
-      const r = await fetch(client.namesApi, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day, ...n }),
-      });
-      const data = (await r.json().catch(() => ({}))) as { name?: SavedName; error?: string };
-      if (!r.ok || !data.name) throw new Error(data.error ?? "Couldn't save that name.");
-      const saved = data.name;
-      setSavedNames((list) => [...list.filter((x) => x.id !== saved.id), saved]);
+      const x: Change = { api: "names", method: "POST", body: { day, ...n, id: newId() } };
+      const data = await change<{ name?: SavedName }>(client, x);
+      const saved = data?.name;
+      putNames((list) => (saved ? [...list.filter((o) => o.id !== saved.id), saved] : applyName(list, x)));
       setSections((x) => ({ ...x, names: true }));
       return true;
     } catch (err) {
@@ -216,9 +241,13 @@ export function StudyNotes() {
   }
   async function removeName(n: SavedName) {
     if (!confirm(`Move “${n.name}” to the Recycle bin? You can restore it for 30 days.`)) return;
-    const r = await fetch(`${client.namesApi}?id=${encodeURIComponent(n.id)}`, { method: "DELETE" }).catch(() => null);
-    if (r?.ok) setSavedNames((list) => list.map((x) => (x.id === n.id ? { ...x, deletedAt: Date.now() } : x)));
-    else alert("Couldn't remove it - check your connection.");
+    const x: Change = { api: "names", method: "DELETE", id: n.id };
+    try {
+      await change(client, x);
+      putNames((list) => applyName(list, x));
+    } catch {
+      alert("Couldn't remove it - try again in a moment.");
+    }
   }
   // "Where we start": the owner only (his way into the group's Genesis
   // days); members have theirs on their home page.
@@ -279,7 +308,7 @@ export function StudyNotes() {
       }
     };
     const keptNotes = readStore<StudyNote[]>(CACHE_KEY, []);
-    const cachedNotes = own ? shownDays(keptNotes) : keptNotes;
+    const cachedNotes = withKeptNotes(client, own ? shownDays(keptNotes) : keptNotes);
     setNotes(cachedNotes);
     open(cachedNotes);
     const keptDrafts = readStore<Record<string, string>>(DRAFT_KEY, {});
@@ -290,18 +319,24 @@ export function StudyNotes() {
     const since = cachedNotes.length ? readStore<number>(SYNCED_KEY, 0) : 0;
     send<{ notes: StudyNote[]; syncedAt?: number }>("GET", undefined, since ? `?since=${since - 60_000}` : "")
       .then(({ notes: fresh, syncedAt }) => {
-        const next = since ? mergeNotes(cachedNotes, fresh) : fresh;
+        const next = withKeptNotes(client, since ? mergeNotes(cachedNotes, fresh) : fresh);
         setNotes(next);
         writeStore(CACHE_KEY, next);
         if (syncedAt) writeStore(SYNCED_KEY, syncedAt);
         setOffline(null);
         if (!cachedNotes.length) open(next);
       })
-      .catch((e: Error) => setOffline(`${e.message} Showing the copy saved on this device.`))
+      .catch((e: Error) =>
+        setOffline(
+          navigator.onLine === false || e instanceof TypeError
+            ? "You're offline - these are the notes saved on this device. Write as usual: it's kept here, and sent when you're back online."
+            : `${e.message} Showing the copy saved on this device.`,
+        ),
+      )
       .finally(() => setLoaded(true));
 
     const keptDays = readStore<Record<string, StudyDay>>(DAYS_KEY, {});
-    const cachedDays = own ? shownByDay(keptDays) : keptDays;
+    const cachedDays = withKeptDays(client, own ? shownByDay(keptDays) : keptDays);
     setDays(cachedDays);
     fetch(client.daysApi, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -309,13 +344,48 @@ export function StudyNotes() {
         if (!data?.days) return;
         setHold(data.hold ?? null);
         setHoldReaders(data.holdReaders ?? []);
-        const map = Object.fromEntries(data.days.map((d) => [d.day, d]));
+        const map = withKeptDays(client, Object.fromEntries(data.days.map((d) => [d.day, d])));
         setDays(map);
         writeStore(DAYS_KEY, map);
       })
       .catch(() => {})
       .finally(() => setDaysLoaded(true));
   }, []);
+
+  // Back online, or what was written offline has gone: bring in the server's
+  // copy (and anything changed on other devices), with nothing waiting lost.
+  useEffect(() => {
+    const refresh = () => {
+      const since = readStore<number>(SYNCED_KEY, 0);
+      send<{ notes: StudyNote[]; syncedAt?: number }>("GET", undefined, since ? `?since=${since - 60_000}` : "")
+        .then(({ notes: fresh, syncedAt }) => {
+          setNotes((list) => {
+            const next = withKeptNotes(client, mergeNotes(list, fresh));
+            writeStore(CACHE_KEY, next);
+            return next;
+          });
+          if (syncedAt) writeStore(SYNCED_KEY, syncedAt);
+          setOffline(null);
+        })
+        .catch(() => {});
+      fetch(client.daysApi, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { days?: StudyDay[] } | null) => {
+          if (!data?.days) return;
+          const map = withKeptDays(client, Object.fromEntries(data.days.map((d) => [d.day, d])));
+          setDays(map);
+          writeStore(DAYS_KEY, map);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("online", refresh);
+    window.addEventListener(SENT_EVENT, refresh);
+    return () => {
+      window.removeEventListener("online", refresh);
+      window.removeEventListener(SENT_EVENT, refresh);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client]);
 
   // Open the owner's study in this day and bring it into view.
   function showStudy(scroll = true) {
@@ -464,6 +534,27 @@ export function StudyNotes() {
       writeStore(CACHE_KEY, next);
       return next;
     });
+  // A change to the notes, sent now or (with no internet) kept to send later.
+  // Either way the page shows it straight away.
+  const changeNotes = (f: (list: StudyNote[]) => StudyNote[]) =>
+    setNotes((list) => {
+      const next = f(list);
+      writeStore(CACHE_KEY, next);
+      return next;
+    });
+  async function addNotes(inputs: NoteInput[]): Promise<StudyNote[]> {
+    const withIds = inputs.map((n) => ({ ...n, id: newId() }));
+    const data = await change<{ notes: StudyNote[] }>(client, { api: "notes", method: "POST", body: { import: withIds } });
+    const made = data?.notes ?? draftNotes(notes, withIds);
+    changeNotes((list) => mergeNotes(list, made));
+    return made;
+  }
+  async function editNotes(x: Omit<Change, "api">) {
+    const c: Change = { api: "notes", ...x };
+    const data = await change<{ note?: StudyNote }>(client, c);
+    const note = data?.note;
+    changeNotes((list) => (note ? mergeNotes(list, [note]) : applyNote(list, c)));
+  }
   const setDraft = (d: string, text: string) => {
     setDrafts((all) => {
       const next = { ...all };
@@ -721,8 +812,7 @@ export function StudyNotes() {
     setSaving(true);
     setError(null);
     try {
-      const { notes: made } = await send<{ notes: StudyNote[] }>("POST", { import: preview });
-      commit([...notes, ...made]);
+      const made = await addNotes(preview);
       openNote(...made.map((n) => n.id));
       setDraft(day, "");
       const lastMade = made[made.length - 1];
@@ -758,8 +848,7 @@ export function StudyNotes() {
       text: editing.text,
     };
     try {
-      const { note } = await send<{ note: StudyNote }>("PATCH", input);
-      commit(notes.map((n) => (n.id === note.id ? note : n)));
+      await editNotes({ method: "PATCH", body: { ...input } });
       setEditing(null);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Couldn't save that note.");
@@ -777,7 +866,7 @@ export function StudyNotes() {
     const pos = new Map(moves.map((m) => [m.id, m.position]));
     commit(notes.map((x) => (pos.has(x.id) ? { ...x, position: pos.get(x.id)! } : x)));
     try {
-      await send("PATCH", { moves });
+      await editNotes({ method: "PATCH", body: { moves } });
     } catch (err) {
       alert(err instanceof Error ? err.message : "Couldn't move that note.");
     }
@@ -786,8 +875,8 @@ export function StudyNotes() {
   async function remove(n: StudyNote) {
     if (!confirm("Move this note to the Recycle bin? You can restore it for 30 days.")) return;
     try {
-      await send("DELETE", undefined, `?id=${encodeURIComponent(n.id)}`);
-      commit(notes.map((x) => (x.id === n.id ? { ...x, deletedAt: Date.now() } : x)));
+      await editNotes({ method: "DELETE", id: n.id });
+      patchNote(n.id, (x) => ({ ...x, deletedAt: x.deletedAt ?? Date.now() }));
       setEditing(null);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Couldn't delete that note.");
@@ -798,8 +887,7 @@ export function StudyNotes() {
     const star = !n.starredAt;
     patchNote(n.id, (x) => ({ ...x, starredAt: star ? Date.now() : null }));
     try {
-      const { note } = await send<{ note: StudyNote }>("PATCH", { id: n.id, star });
-      patchNote(note.id, () => note);
+      await editNotes({ method: "PATCH", body: { id: n.id, star } });
     } catch (err) {
       patchNote(n.id, (x) => ({ ...x, starredAt: n.starredAt ?? null }));
       alert(err instanceof Error ? err.message : "Couldn't change that.");
@@ -808,8 +896,7 @@ export function StudyNotes() {
 
   async function togglePrivate(n: StudyNote) {
     try {
-      const { note } = await send<{ note: StudyNote }>("PATCH", { id: n.id, private: !n.private });
-      commit(notes.map((x) => (x.id === note.id ? note : x)));
+      await editNotes({ method: "PATCH", body: { id: n.id, private: !n.private } });
     } catch (err) {
       alert(err instanceof Error ? err.message : "Couldn't change that.");
     }
@@ -818,14 +905,9 @@ export function StudyNotes() {
   async function saveDayDetails() {
     if (!dayEdit || !isDay(day)) return;
     try {
-      const r = await fetch(client.daysApi, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day, ...dayEdit }),
-      });
-      const data = (await r.json().catch(() => ({}))) as { day?: StudyDay; error?: string };
-      if (!r.ok || !data.day) throw new Error(data.error ?? "Couldn't save that.");
-      const next = { ...days, [day]: data.day };
+      const x: Change = { api: "days", method: "PUT", body: { day, ...dayEdit } };
+      const data = await change<{ day?: StudyDay }>(client, x);
+      const next = data?.day ? { ...days, [day]: data.day } : applyDay(days, x);
       setDays(next);
       writeStore(DAYS_KEY, next);
       setDayEdit(null);
@@ -853,7 +935,7 @@ export function StudyNotes() {
       writeStore(DAYS_KEY, next);
       return data.notified ? "notified" : "saved";
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Couldn't save that.");
+      alert(err instanceof TypeError ? "Sharing a video with members needs the internet - try again when you're back online." : err instanceof Error ? err.message : "Couldn't save that.");
       return false;
     }
   }
@@ -877,14 +959,8 @@ export function StudyNotes() {
     const optimistic = { ...days, [d]: { ...(days[d] ?? { day: d, title: "", takeaway: "", shared: true, updatedAt: Date.now() }), readAt: was ? null : Date.now() } };
     setDays(optimistic);
     try {
-      const r = await fetch(client.daysApi, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day: d, read: !was }),
-      });
-      const data = (await r.json().catch(() => ({}))) as { day?: StudyDay; error?: string };
-      if (!r.ok || !data.day) throw new Error(data.error ?? "Couldn't save that.");
-      const next = { ...optimistic, [d]: data.day };
+      const data = await change<{ day?: StudyDay }>(client, { api: "days", method: "PATCH", body: { day: d, read: !was } });
+      const next = data?.day ? { ...optimistic, [d]: data.day } : optimistic;
       setDays(next);
       writeStore(DAYS_KEY, next);
     } catch (err) {
@@ -900,15 +976,9 @@ export function StudyNotes() {
     const base = days[d] ?? { day: d, title: "", takeaway: "", shared: true, updatedAt: Date.now() };
     setDays((all) => ({ ...all, [d]: { ...base, starredAt: was ? null : Date.now() } }));
     try {
-      const r = await fetch(client.daysApi, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day: d, star: !was }),
-      });
-      const data = (await r.json().catch(() => ({}))) as { day?: StudyDay; error?: string };
-      if (!r.ok || !data.day) throw new Error(data.error ?? "Couldn't save that.");
+      const data = await change<{ day?: StudyDay }>(client, { api: "days", method: "PATCH", body: { day: d, star: !was } });
       setDays((all) => {
-        const next = { ...all, [d]: data.day as StudyDay };
+        const next = data?.day ? { ...all, [d]: data.day } : all;
         writeStore(DAYS_KEY, next);
         return next;
       });
@@ -920,8 +990,7 @@ export function StudyNotes() {
 
   async function restore(n: StudyNote) {
     try {
-      const { note } = await send<{ note: StudyNote }>("PATCH", { id: n.id, restore: true });
-      commit(notes.map((x) => (x.id === note.id ? note : x)));
+      await editNotes({ method: "PATCH", body: { id: n.id, restore: true } });
     } catch (err) {
       alert(err instanceof Error ? err.message : "Couldn't restore that note.");
     }
@@ -963,8 +1032,7 @@ export function StudyNotes() {
     if (!importPreview.length) return;
     setImporting(true);
     try {
-      const { notes: made } = await send<{ notes: StudyNote[] }>("POST", { import: importPreview });
-      commit([...notes, ...made]);
+      const made = await addNotes(importPreview);
       setImportText("");
       setImportOpen(false);
       const first = made.find((n) => n.day);

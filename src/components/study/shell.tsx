@@ -10,6 +10,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { memberClient, StudyClientProvider } from "@/lib/study/client";
+import { forgetOffline } from "@/lib/study/offline";
+import { OfflineKit } from "./offline-kit";
 import { ThemeSwitch } from "./theme-toggle";
 import type { Member, StudySettings } from "@/lib/study/members";
 import { HashScroll } from "./hash-scroll";
@@ -25,18 +27,23 @@ interface Me {
 }
 
 const ME_KEY = "atg:study:me"; // this tab's last /api/study/me answer
+const LAST_ME_KEY = "atg:study:lastMe"; // this device's, for opening with no internet
 
 // The local copies of a member's journal (cleared on logout, so nothing of
 // it stays on a shared device). Unsent work - drafts and words waiting to
 // send - stays until it's sent, unless the account itself is deleted.
-const JOURNAL_CACHES = ["notes", "notesSynced", "days", "words", "wordsSynced", "wordsRejected"];
+const JOURNAL_CACHES = ["notes", "notesSynced", "days", "names", "words", "wordsSynced", "wordsRejected"];
 
 // Forget the cached sign-in (after logging in or out) and, for the member
 // who was signed in, their journal's local copy.
 export function forgetMe(everything = false) {
+  void forgetOffline();
   try {
-    const cached = JSON.parse(window.sessionStorage.getItem(ME_KEY) ?? "null") as { member?: { id?: string } } | null;
+    const cached = JSON.parse(window.sessionStorage.getItem(ME_KEY) ?? window.localStorage.getItem(LAST_ME_KEY) ?? "null") as {
+      member?: { id?: string };
+    } | null;
     window.sessionStorage.removeItem(ME_KEY);
+    window.localStorage.removeItem(LAST_ME_KEY);
     const id = cached?.member?.id;
     if (!id) return;
     const prefix = `atg:study:${id}:`;
@@ -78,15 +85,26 @@ export function StudyShell({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const r = await fetch("/api/study/me", { cache: "no-store" });
+      if (!r.ok) throw new Error(String(r.status));
       const data = (await r.json()) as { member: MeMember | null; study: StudySettings };
       setMe({ loaded: true, member: data.member, study: data.study });
       try {
-        window.sessionStorage.setItem(ME_KEY, JSON.stringify({ member: data.member, study: data.study }));
+        const answer = JSON.stringify({ member: data.member, study: data.study });
+        window.sessionStorage.setItem(ME_KEY, answer);
+        if (data.member) window.localStorage.setItem(LAST_ME_KEY, answer);
+        else window.localStorage.removeItem(LAST_ME_KEY);
       } catch {
         // private window
       }
     } catch {
-      setMe((m) => ({ ...m, loaded: true }));
+      // No internet: whoever was signed in here last.
+      let last: { member: MeMember | null; study: StudySettings } | null = null;
+      try {
+        last = JSON.parse(window.localStorage.getItem(LAST_ME_KEY) ?? "null");
+      } catch {
+        // private window
+      }
+      setMe((m) => (m.member || !last?.study ? { ...m, loaded: true } : { loaded: true, member: last.member, study: last.study }));
     }
   }, []);
   useEffect(() => {
@@ -200,6 +218,7 @@ export function StudyShell({ children }: { children: React.ReactNode }) {
         {client ? <StudyClientProvider value={client}>{body}</StudyClientProvider> : body}
         <StudyFooter />
       </main>
+      {client && <OfflineKit app="study" client={client} />}
     </div>
   );
 }

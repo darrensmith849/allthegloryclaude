@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ThemeSwitch } from "@/components/study/theme-toggle";
-import { TEAM_NAV, useDashUser } from "@/lib/dashboard/who";
+import { forgetDashUser, TEAM_NAV, useDashUser } from "@/lib/dashboard/who";
+import { memberClient, OWNER_CLIENT } from "@/lib/study/client";
+import { forgetJournal } from "@/lib/study/offline";
 import { canAddToHomeScreen, openDashAppCard } from "@/components/dashboard/app-card";
 
 const NAV = [
@@ -118,6 +120,8 @@ export default function DashboardSidebar() {
           type="button"
           className="dash-nav-link dash-nav-foot text-left"
           onClick={async () => {
+            forgetDashUser();
+            await forgetJournal(!user ? null : user.role === "owner" ? OWNER_CLIENT : memberClient(user.memberId, { canReadStudy: false }));
             if (team || personal) {
               // Back to the dashboard login (which has the team and family
               // logins), so a Home Screen app stays inside the app.

@@ -6,6 +6,8 @@
  *                                            notes changed since `since` when given)
  *   POST   { note }                       -> { note }   new note, next seq
  *   POST   { import: [...] }              -> { notes }  many, in the given order
+ *          A note may bring its own id (made on the device, ./outbox.ts): the
+ *          same one sent twice is saved once.
  *   PATCH  { id, ...note }                -> { note }   edit one note
  *   PATCH  { id, restore: true }          -> { note }   back from Recently deleted
  *   PATCH  { id, private: boolean }       -> { note }   keep out of the shared study
@@ -92,9 +94,13 @@ async function nextSeq(db: D1Db, s: Scope): Promise<number> {
   return Number(row?.seq ?? 0) + 1;
 }
 
-function insert(db: D1Db, s: Scope, n: NoteInput, seq: number, now: number) {
+// An id made on the device (crypto.randomUUID), or undefined.
+const ownId = (v: unknown) =>
+  typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v) ? v : undefined;
+
+function insert(db: D1Db, s: Scope, n: NoteInput, seq: number, now: number, id?: string) {
   const note: StudyNote = {
-    id: crypto.randomUUID(),
+    id: id ?? crypto.randomUUID(),
     seq,
     position: seq,
     deletedAt: null,
@@ -107,7 +113,7 @@ function insert(db: D1Db, s: Scope, n: NoteInput, seq: number, now: number) {
   const stmt = db
     .prepare(
       `INSERT INTO ${s.notes} (${pre(s)}id, day, page, seq, position, book, chapter, verse, verse_end, text, created_at, updated_at) ` +
-        `VALUES (${preQ(s)}?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `VALUES (${preQ(s)}?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
     )
     .bind(...mineArgs(s), note.id, n.day, n.page, seq, seq, n.book, n.chapter, n.verse, n.verseEnd, n.text, now, now);
   return { stmt, note };
@@ -186,9 +192,17 @@ export function notesApi(scopeOf: ScopeOf) {
         }
       }
       if (Array.isArray(body.import)) {
-        const inputs = body.import.slice(0, MAX_IMPORT).map(clean).filter((n): n is NoteInput => Boolean(n));
-        const made = inputs.map((n) => insert(db, s, n, seq++, now));
+        const inputs = body.import
+          .slice(0, MAX_IMPORT)
+          .map((x) => ({ n: clean(x), id: ownId((x as { id?: unknown } | null)?.id) }))
+          .filter((x): x is { n: NoteInput; id: string | undefined } => Boolean(x.n));
+        const made = inputs.map(({ n, id }) => insert(db, s, n, seq++, now, id));
         for (let i = 0; i < made.length; i += 50) await db.batch(made.slice(i, i + 50).map((m) => m.stmt));
+        // Sent before and already saved? Answer with the saved notes.
+        if (inputs.some((x) => x.id)) {
+          const saved = new Map((await fetchNotes(db, s, made.map((m) => m.note.id))).map((n) => [n.id, n]));
+          return Response.json({ notes: made.map((m) => saved.get(m.note.id)).filter(Boolean) });
+        }
         return Response.json({ notes: made.map((m) => m.note) });
       }
       const n = clean(body.note);

@@ -11,6 +11,7 @@ import { useDashUser } from "@/lib/dashboard/who";
 export default function StudyNotesPage() {
   const user = useDashUser();
   if (user === undefined) return null;
+  if (user === null) return <p className="dash-reader-empty">Connect to the internet once to open your notes here - after that they open without it.</p>;
   if (user?.role === "team" || user?.role === "personal") {
     return (
       <StudyClientProvider value={memberClient(user.memberId, { canReadStudy: true, author: "Daniel" })}>

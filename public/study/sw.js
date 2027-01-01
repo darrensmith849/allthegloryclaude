@@ -1,9 +1,10 @@
-// The Study's service worker - only for notifications. It never caches
-// pages or touches page loads. A push carries no message; this asks the
+// The Study's service worker: notifications, and opening the journal with
+// no internet (offline-sw.js). A push carries no message; this asks the
 // site what it's for: a new video from Daniel and Reggie's call or a note
 // from Daniel (posted in the last few hours and not shown yet), else the
 // daily reminder - with the day the member is up to (everyone goes at their
 // own pace).
+importScripts("/offline-sw.js");
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

@@ -5824,3 +5824,32 @@ button.shared-group-card:hover { border-color: var(--colour-amber); }
 /* Any date or text box in the Money forms stays inside its card on a phone. */
 .money .money-field { min-width: 0; }
 .money .money-field .dash-input { width: 100%; min-width: 0; max-width: 100%; }
+
+/* ── No internet (components/study/offline-kit.tsx) ─────────────── */
+.offline-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #2a231c;
+  color: #f8f2e6;
+  font-size: 12.5px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.offline-bar button {
+  flex: none;
+  font-weight: 600;
+  color: #f1d7a6;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media print { .offline-bar { display: none; } }

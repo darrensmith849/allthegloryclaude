@@ -115,6 +115,7 @@ class WordsStore {
           write(this.c.key("wordsRejected"), [...read<Op[]>(this.c.key("wordsRejected"), []), op].slice(-50));
         }
         write(this.pendingKey, read<Op[]>(this.pendingKey, []).slice(1));
+        window.dispatchEvent(new Event("atg:outbox")); // the "waiting to send" line
       }
     })().finally(() => {
       this.flushing = null;
@@ -125,6 +126,7 @@ class WordsStore {
   queue(op: Op) {
     write(this.pendingKey, [...read<Op[]>(this.pendingKey, []), op]);
     this.setWords(applyOp(this.words, op));
+    window.dispatchEvent(new Event("atg:outbox"));
     void this.flush();
   }
 
@@ -174,6 +176,9 @@ function storeFor(c: StudyClient): WordsStore {
   }
   return s;
 }
+
+// Words saved with no internet, sent from any page (components/study/offline-kit.tsx).
+export const flushWords = (c: StudyClient) => storeFor(c).flush();
 
 export function useWords() {
   const client = useStudyClient();

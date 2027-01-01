@@ -17,6 +17,8 @@ import { WhyNiv } from "@/components/study/why-niv";
 import { MemoryVerse } from "@/components/study/memory-verse";
 import { AppCard } from "@/components/study/app-card";
 import { FoldToggle, useFolded } from "@/components/study/fold-toggle";
+import { useStudyClient } from "@/lib/study/client";
+import { applyDay, change, loadDays, SENT_EVENT, type Change } from "@/lib/study/outbox";
 
 export default function StudyHome() {
   const me = useMe();
@@ -30,6 +32,7 @@ export default function StudyHome() {
   // Effects below key on the id, not the member object (which is replaced
   // when the live check confirms the cached one) - so each loads once.
   const memberId = me.member?.id;
+  const client = useStudyClient();
 
   // The member's reading progress: their next reading is the day after the
   // furthest one they've marked as read (everyone goes at their own pace).
@@ -119,28 +122,33 @@ export default function StudyHome() {
 
   useEffect(() => {
     if (!memberId) return;
-    fetch("/api/study/days", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { days?: StudyDay[] } | null) => {
-        setDays(d?.days ?? []);
+    // From the site, or this device's copy when there's no internet.
+    const load = () =>
+      void loadDays(client).then((list) => {
+        if (!list) return;
+        setDays(list);
         setDaysLoaded(true);
-        const lastRead = (d?.days ?? []).filter((x) => x.readAt).map((x) => x.day).sort().pop();
+        const lastRead = list.filter((x) => x.readAt).map((x) => x.day).sort().pop();
         if (lastRead) setLastDay((cur) => (cur && cur > lastRead ? cur : lastRead));
-      })
-      .catch(() => {});
+      });
+    load();
+    window.addEventListener(SENT_EVENT, load);
+    return () => window.removeEventListener(SENT_EVENT, load);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memberId]);
   // Done with the next reading: tick it, and the next day comes up.
   async function markRead() {
     const day = focus;
-    const r = await fetch("/api/study/days", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ day, read: true }),
-    }).catch(() => null);
-    const data = r?.ok ? ((await r.json()) as { day?: StudyDay }) : null;
-    if (data?.day) {
-      setDays((list) => [...list.filter((x) => x.day !== day), data.day!]);
+    const x: Change = { api: "days", method: "PATCH", body: { day, read: true } };
+    try {
+      const data = await change<{ day?: StudyDay }>(client, x);
+      const map = Object.fromEntries(days.map((d) => [d.day, d]));
+      const next = data?.day ? { ...map, [day]: data.day } : applyDay(map, x);
+      setDays(Object.values(next));
       setJustRead(planDay(day).n);
+      window.localStorage.setItem(client.key("days"), JSON.stringify(next));
+    } catch {
+      // not saved - the button stays, to try again
     }
   }
 

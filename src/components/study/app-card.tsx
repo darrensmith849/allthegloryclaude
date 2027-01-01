@@ -82,7 +82,7 @@ export function AppCard({ hideKey }: { hideKey: string }) {
         </div>
       </div>
       <p className="study-app-text">
-        Open it from your home screen like an app - full screen, one tap away - and get a gentle reminder each day.
+        Open it from your home screen like an app - it opens even with no internet - and get a gentle reminder each day.
       </p>
 
       {prompt ? (

@@ -1,6 +1,7 @@
-// Daniel's dashboard (Home Screen app): his own daily reading reminder.
-// Never caches pages or touches page loads. The push carries no message.
+// Daniel's dashboard (Home Screen app): his own daily reading reminder, and
+// his study with no internet (offline-sw.js). The push carries no message.
 // API: /api/owner-reminders. (Members' reminders are /study/sw.js.)
+importScripts("/offline-sw.js");
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

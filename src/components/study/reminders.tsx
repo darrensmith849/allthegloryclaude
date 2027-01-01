@@ -152,7 +152,7 @@ export function Reminders({
         setMessage(blockedHelp());
         return;
       }
-      const reg = await navigator.serviceWorker.register(target.sw, { scope: target.scope });
+      const reg = await navigator.serviceWorker.register(target.sw, { scope: target.scope, updateViaCache: "none" });
       await activated(reg);
       const sub =
         (await reg.pushManager.getSubscription()) ??

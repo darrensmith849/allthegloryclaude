@@ -39,7 +39,7 @@ export function InstallCard({ stepsAbove = false }: { stepsAbove?: boolean }) {
   if (installed) return <p className="dash-word-hint">✓ The Study is on your home screen.</p>;
   return (
     <div className="flex flex-col gap-3">
-      <p className="dash-word-hint">Open The Study like an app - straight from your home screen, full screen, no browser bars.</p>
+      <p className="dash-word-hint">Open The Study like an app - straight from your home screen, full screen, no browser bars, and your journal opens even with no internet.</p>
       {prompt ? (
         <button
           type="button"

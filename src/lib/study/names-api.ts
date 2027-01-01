@@ -70,7 +70,7 @@ export function namesApi(scopeOf: ScopeOf) {
     if (s instanceof Response) return s;
     const db = await getDb();
     if (!db) return unavailable();
-    const body = (await req.json().catch(() => ({}))) as { day?: unknown; name?: unknown; meaning?: unknown; about?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { id?: unknown; day?: unknown; name?: unknown; meaning?: unknown; about?: unknown };
     const name = String(body.name ?? "").trim().slice(0, 80);
     if (!isDay(body.day) || !name) return Response.json({ error: "Which day, and which name?" }, { status: 400 });
     const meaning = String(body.meaning ?? "").trim().slice(0, 300);
@@ -87,7 +87,10 @@ export function namesApi(scopeOf: ScopeOf) {
         .bind(body.day, name, ...mineArgs(s))
         .first<{ id: string }>();
       const now = Date.now();
-      const id = existing?.id ?? crypto.randomUUID();
+      // An id made on the device (./outbox.ts), unless it's somehow taken.
+      const own = typeof body.id === "string" && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : null;
+      const taken = own && !existing ? await db.prepare(`SELECT 1 AS n FROM ${s.names} WHERE id = ?`).bind(own).first() : null;
+      const id = existing?.id ?? (own && !taken ? own : crypto.randomUUID());
       if (existing) {
         await db
           .prepare(`UPDATE ${s.names} SET deleted_at = NULL, purged_at = NULL, meaning = ?, about = ? WHERE id = ?${andMine(s)}`)

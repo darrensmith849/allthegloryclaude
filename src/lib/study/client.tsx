@@ -17,7 +17,10 @@ export type CacheName =
   | "wordsPending"
   | "wordsSynced"
   | "wordsRejected"
-  | "guide";
+  | "guide"
+  | "names" // Bible names saved to days
+  | "outbox" // changes waiting for the internet (./outbox.ts)
+  | "outboxRejected";
 
 export interface StudyClient {
   kind: "owner" | "member";
@@ -53,6 +56,9 @@ const OWNER_KEYS: Record<CacheName, string> = {
   wordsSynced: "atg:words:synced",
   wordsRejected: "atg:words:rejected",
   guide: "atg:notes:guide",
+  names: "atg:notes:names",
+  outbox: "atg:notes:outbox",
+  outboxRejected: "atg:notes:outboxRejected",
 };
 
 export const OWNER_CLIENT: StudyClient = {

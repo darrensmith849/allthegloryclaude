@@ -119,7 +119,7 @@ export function DashAppCard() {
           <h2 className="study-app-title">Put your dashboard on your Home Screen</h2>
         </div>
       </div>
-      <p className="study-app-text">Open it with one tap, like an app - full screen, no browser bars.</p>
+      <p className="study-app-text">Open it with one tap, like an app - full screen, no browser bars, and your notes open even with no internet.</p>
 
       {prompt ? (
         <div className="study-app-actions">
