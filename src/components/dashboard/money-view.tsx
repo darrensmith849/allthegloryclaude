@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DeleteButton, EntryEdit, editingFor, Figure, FoldButton, KindTab, WalletToggle, type Editing } from "@/components/dashboard/money-panels";
 import { BudgetCard } from "@/components/dashboard/money-budget";
 import { ShoppingCard } from "@/components/dashboard/money-shopping";
+import { WaterCard } from "@/components/dashboard/water-card";
 import type { useDashboard } from "@/lib/dashboard/storage";
 import type { DashUser } from "@/lib/dashboard/who";
 import type { MoneyEntry, MoneyExpected } from "@/lib/dashboard/types";
@@ -1614,6 +1615,7 @@ export function MoneyView({ store, user }: { store: ReturnType<typeof useDashboa
         </div>
 
         <div className="money-col">
+          {user?.role === "owner" && <WaterCard water={state.water} update={update} fold={fold("water", "Water")} folded={isFolded("water")} />}
           <BudgetCard money={money} month={month} today={today} update={update} say={say} onShow={showKinds} fold={fold("budget", "Budget")} folded={isFolded("budget")} />
           <ShoppingCard money={money} update={update} fold={fold("shopping", "Shopping list")} folded={isFolded("shopping")} />
           <section className={`money-card money-breakdown ${isFolded("breakdown") ? "is-folded" : ""}`} aria-labelledby="money-breakdown-title">

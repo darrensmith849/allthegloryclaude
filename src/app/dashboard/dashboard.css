@@ -5248,6 +5248,23 @@ button.money-tile:hover .money-tile-edit { color: var(--colour-amber); }
 .money-card.is-folded > .money-card-head { margin-bottom: 0; }
 .money-card.is-folded > .money-card-head > :not(div:first-child) { display: none; }
 
+/* Water */
+.water-row { display: flex; align-items: center; gap: 14px; }
+.water-less { flex: none; width: 48px; height: 48px; border-radius: 999px; border: 1px solid var(--money-card-line); background: var(--field); font-size: 22px; line-height: 1; color: var(--colour-ink-soft); cursor: pointer; }
+.water-less:disabled { opacity: 0.4; cursor: default; }
+.water-count { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.water-count strong { font-family: var(--font-read), Georgia, serif; font-size: 40px; font-weight: 500; line-height: 1; color: var(--colour-ink-strong); font-variant-numeric: tabular-nums lining-nums; }
+.water-count span { font-size: 14.5px; color: var(--colour-ink-quiet); }
+.water-add { flex: none; min-height: 48px; padding-inline: 20px; }
+.water-word { margin-top: 14px; font-size: 14px; line-height: 1.45; color: var(--colour-ink-soft); }
+.water-word.is-over { font-weight: 600; color: var(--colour-amber); }
+.water-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--money-card-line); }
+.water-week button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; padding: 6px 0; border-radius: 12px; cursor: pointer; }
+.water-week button.is-on { background: rgb(var(--gold-rgb) / 0.14); }
+.water-week span { font-size: 12px; color: var(--colour-ink-quiet); }
+.water-week strong { font-size: 16px; font-weight: 600; color: var(--colour-ink-strong); font-variant-numeric: tabular-nums; }
+.water-week .is-over strong { color: var(--colour-amber); }
+
 /* Shopping list */
 .money-shop-add { display: flex; gap: 8px; }
 .money-shop-add .dash-input { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; font-size: 16px; }

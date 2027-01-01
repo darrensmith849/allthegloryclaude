@@ -511,6 +511,7 @@ export interface TodoState {
 export interface DashboardState {
   money?: MoneyState;
   todo?: TodoState;
+  water?: Record<ISODate, string[]>; // 650 ml bottles drunk each day - when each was logged (ISO)
   tasks: Task[];
   habits: Record<ISODate, DayHabits>;
   // Per-day "is this schedule row done?" checks, keyed by row id.
