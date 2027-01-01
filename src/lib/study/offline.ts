@@ -27,7 +27,7 @@ const APPS = {
 } as const;
 export type OfflineApp = keyof typeof APPS;
 
-const KEPT_KEY = (app: OfflineApp) => `atg:offline:${app}:kept`;
+const KEPT_KEY = (app: OfflineApp) => `atg:offline:${app}:kept2`; // 2: with the library
 const KEEP_EVERY = 6 * 3_600_000;
 
 const running = (reg: ServiceWorkerRegistration) =>
@@ -51,9 +51,9 @@ export async function keepOffline(app: OfflineApp): Promise<void> {
     const worker = await running(regs[0]);
     if (!worker) return;
     const channel = new MessageChannel();
-    channel.port1.onmessage = (e: MessageEvent<{ kept?: number }>) => {
+    channel.port1.onmessage = (e: MessageEvent<{ kept?: number; library?: boolean }>) => {
       // All of them kept: no need to ask again for a while.
-      if ((e.data?.kept ?? 0) >= APPS[app].pages.length) {
+      if ((e.data?.kept ?? 0) >= APPS[app].pages.length && e.data?.library) {
         try {
           window.localStorage.setItem(KEPT_KEY(app), String(Date.now()));
         } catch {
@@ -61,7 +61,9 @@ export async function keepOffline(app: OfflineApp): Promise<void> {
         }
       }
     };
-    worker.postMessage({ type: "atg-keep", pages: APPS[app].pages }, [channel.port2]);
+    // The Bible and word research too (about 3 MB, once) - unless the phone is set to save data.
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    worker.postMessage({ type: "atg-keep", pages: APPS[app].pages, library: !saveData }, [channel.port2]);
     void navigator.storage?.persist?.().catch(() => false);
   } catch {
     // not available here - the site works as it always has

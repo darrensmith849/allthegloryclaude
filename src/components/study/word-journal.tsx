@@ -14,6 +14,7 @@ import { dayLabel, planDay } from "@/lib/dashboard/notes";
 import { useWords } from "@/lib/dashboard/words-store";
 import { useStudyClient } from "@/lib/study/client";
 import { BibleWord, KeyVerse, WordLanguage } from "@/lib/dashboard/types";
+import { askFill } from "@/lib/study/offline-words";
 import { formatShort } from "@/lib/dashboard/dates";
 import {
   languageLabel,
@@ -268,24 +269,14 @@ function Journal() {
     setFillNote(null);
     // Two steps, so it feels quick: the Hebrew / Greek word, meaning and
     // verses come back in a second; the written reflection follows.
-    const ask = async (quick: boolean) => {
-      const r = await fetch(client.fillApi, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          word,
-          reference: draft.reference,
-          pick: opts.pick,
-          only: mode === "switch" ? opts.want : undefined,
-          quick,
-        }),
+    const ask = (quick: boolean) =>
+      askFill(client.fillApi, {
+        word,
+        reference: draft.reference,
+        pick: opts.pick,
+        only: mode === "switch" ? opts.want : undefined,
+        quick,
       });
-      if (!r.ok) {
-        const err = (await r.json().catch(() => ({}))) as { error?: string };
-        throw new Error(err.error ?? String(r.status));
-      }
-      return (await r.json()) as WordFill & { pending?: boolean };
-    };
     try {
       const data = await ask(true);
       const fetched: Slots = { hebrew: slotFrom(data.hebrew), greek: slotFrom(data.greek) };

@@ -6,6 +6,7 @@
 // chapter that's part of the chronological reading, it says which day of
 // the plan it belongs to, so it's read in its place in the story.
 
+import { bibleFetch } from "@/lib/study/library";
 import { useState } from "react";
 import { dayLabel, planDay } from "@/lib/dashboard/notes";
 import { bibleAppVerse } from "@/lib/study/plan";
@@ -69,7 +70,7 @@ export function BibleLookup({
     setError(null);
     setAdded(null);
     try {
-      const r = await fetch(`/api/bible?q=${encodeURIComponent(query)}`);
+      const r = await bibleFetch(query);
       const data = (await r.json().catch(() => ({}))) as Result & { error?: string };
       if (!r.ok) throw new Error(data.error ?? "Couldn't search just now.");
       setRes(data);

@@ -10,6 +10,7 @@
 // a note on that verse. Under the bar, the Context for the day's books -
 // who's speaking, and where the same story is told elsewhere.
 
+import { bibleFetch } from "@/lib/study/library";
 import { useEffect, useRef, useState } from "react";
 import { parsePassage } from "@/lib/dashboard/notes";
 import { ReadAlong } from "./read-along";
@@ -29,7 +30,7 @@ const OPEN_KEY = "atg:study:readHere";
 const strip = (s: string) => s.replace(/<\/?mark>/g, "");
 
 async function fetchPassage(ref: string): Promise<Block> {
-  const r = await fetch(`/api/bible?q=${encodeURIComponent(ref)}`);
+  const r = await bibleFetch(ref);
   const d = (await r.json().catch(() => ({}))) as { label?: string; results?: Verse[]; error?: string; kind?: string };
   if (!r.ok || d.kind !== "passage" || !d.results?.length) throw new Error(d.error ?? `Couldn't find ${ref}.`);
   return { label: d.label ?? ref, verses: d.results.map((v) => ({ ...v, text: strip(v.text) })) };

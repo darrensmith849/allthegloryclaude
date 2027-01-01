@@ -7,6 +7,8 @@
 //   - Daniel's shared study, and Bible passages already opened, are kept the
 //     same way (DATA). A member's own notes, words and read days are NOT kept
 //     here: the page keeps those itself (src/lib/study/outbox.ts).
+//   - The library: the Bible, Strong's and the Bible names dictionary, for
+//     research with no internet (src/lib/study/library.ts). About 3 MB, once.
 //   - Nothing that saves or changes anything ever goes through here.
 //
 // Logging out clears the pages and DATA (src/lib/study/offline.ts).
@@ -14,6 +16,7 @@
 const PAGE_CACHE = "atg-pages-v1";
 const FILE_CACHE = "atg-files-v1";
 const DATA_CACHE = "atg-data-v1";
+const LIBRARY_CACHE = "atg-library-v1"; // nothing private: kept when logging out
 const SLOW = 5000; // ms before the saved copy is used instead
 const MAX_FILES = 300;
 const MAX_DATA = 300;
@@ -28,7 +31,12 @@ const PAGES = new Set([
   "/study/words",
   "/study/names",
 ]);
-const isFile = (p) => p.startsWith("/_next/static/") || p.startsWith("/study/dict/") || p === "/media/dove-mark.png";
+const LIBRARY = [
+  ...["bible", "lex", "usage"].map((n) => `/study/library/v1/${n}.json`),
+  ..."abcdefghijklmnopqrstuvwyz".split("").map((l) => `/study/dict/${l}.json`),
+];
+const isLibrary = (p) => LIBRARY.includes(p);
+const isFile = (p) => p.startsWith("/_next/static/") || p === "/media/dove-mark.png";
 const isData = (url) =>
   ["/api/bible", "/api/bible/names", "/api/verse", "/api/dictionary", "/api/study/weekly"].includes(url.pathname) ||
   (url.pathname === "/api/study/read" && !url.searchParams.has("search"));
@@ -87,8 +95,8 @@ async function openPage(event, url) {
   return res && res.status < 500 ? res : saved;
 }
 
-async function openFile(request) {
-  const files = await caches.open(FILE_CACHE);
+async function openFile(request, name = FILE_CACHE) {
+  const files = await caches.open(name);
   const hit = await files.match(request, { ignoreVary: true });
   if (hit) return hit;
   const res = await fetch(request);
@@ -117,6 +125,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate") event.respondWith(openPage(event, url));
   else if (isFile(url.pathname)) event.respondWith(openFile(request));
+  else if (isLibrary(url.pathname)) event.respondWith(openFile(request, LIBRARY_CACHE));
   else if (isData(url)) event.respondWith(openData(event));
 });
 
@@ -146,7 +155,24 @@ self.addEventListener("message", (event) => {
         for (const k of await pages.keys()) for (const f of filesIn(await (await pages.match(k)).text())) used.add(f);
         for (const k of keys) if (!used.has(new URL(k.url).pathname)) await files.delete(k);
       }
-      if (event.ports && event.ports[0]) event.ports[0].postMessage({ kept });
+      // The library last, a file at a time; what's there already is left alone.
+      let library = 0;
+      if (m.library) {
+        const shelf = await caches.open(LIBRARY_CACHE);
+        for (const f of LIBRARY) {
+          try {
+            if (!(await shelf.match(f))) {
+              const res = await fetch(f);
+              if (!res.ok) continue;
+              await shelf.put(f, res);
+            }
+            library++;
+          } catch {
+            // no internet just now - next time
+          }
+        }
+      }
+      if (event.ports && event.ports[0]) event.ports[0].postMessage({ kept, library: !m.library || library === LIBRARY.length });
     })(),
   );
 });

@@ -5,6 +5,7 @@
 // study (members, from /api/study/read?search=) and in the Bible
 // (/api/bible) - each with a way in: open the day, or add the verse to a note.
 
+import { bibleFetch } from "@/lib/study/library";
 import { useEffect, useState } from "react";
 import { Marked } from "@/components/study/bible-lookup";
 import type { BibleWord } from "@/lib/dashboard/types";
@@ -68,14 +69,14 @@ export function JournalSearch({
         fetch(`/api/study/read?search=${encodeURIComponent(q)}`, { signal: ctrl.signal, cache: "no-store" })
           .then((r) => r.json())
           .then((d: { results?: StudyHit[]; error?: string }) => setStudy({ q, list: d.results ?? [], error: d.results ? undefined : d.error }))
-          .catch(() => {});
+          .catch(() => !ctrl.signal.aborted && setStudy({ q, list: [], error: "Searching these notes needs the internet." }));
       }
       const bibleOk = /\d/.test(q) || q.replace(/[^a-z]/gi, "").length >= 3;
       if (!bibleOk) return setBible({ q, list: [] });
-      fetch(`/api/bible?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+      bibleFetch(q, { signal: ctrl.signal })
         .then((r) => r.json())
         .then((d: { results?: BibleHit[]; error?: string }) => setBible({ q, list: (d.results ?? []).slice(0, 8), error: d.results ? undefined : d.error }))
-        .catch(() => {});
+        .catch(() => !ctrl.signal.aborted && setBible({ q, list: [], error: "Searching the Bible needs the internet this time." }));
     }, 350);
     return () => {
       window.clearTimeout(t);

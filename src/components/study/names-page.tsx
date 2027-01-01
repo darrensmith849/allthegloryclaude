@@ -7,6 +7,7 @@
 // with a speaker to hear it said. A chapter box shows which names are in
 // any chapter. #el-shaddai (etc.) opens straight on that name.
 
+import { bibleFetch } from "@/lib/study/library";
 import { useEffect, useMemo, useState } from "react";
 import { Panel } from "@/components/dashboard/panel";
 import { NAMES, type DivineName, type NameGroup } from "@/lib/study/names-of-god";
@@ -41,7 +42,7 @@ function KeyVerse({ refText }: { refText: string }) {
     setV({ loading: true });
     try {
       // The Berean Standard Bible - the same text the names' stories quote.
-      const r = await fetch(`/api/bible?q=${encodeURIComponent(refText)}`);
+      const r = await bibleFetch(refText);
       const d = (await r.json()) as { error?: string; results?: { verse: number; text: string }[] };
       const verses = (d.results ?? []).map((x) => ({ ...x, text: x.text.replace(/<\/?mark>/g, "") }));
       setV(

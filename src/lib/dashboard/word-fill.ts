@@ -23,119 +23,28 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/analytics/store";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { getAllStrongs, searchStrongs, StrongsEntry } from "@/lib/dashboard/strongs";
-import {
-  kjvRenderings,
-  lexiconDefinition,
-  searchFullLexicon,
-} from "@/lib/dashboard/full-strongs";
-import { primaryWordsFor } from "@/lib/dashboard/primary-words";
+import type { StrongsEntry } from "@/lib/dashboard/strongs";
+import { kjvRenderings, LEXICON, lexiconDefinition, searchFullLexicon } from "@/lib/dashboard/full-strongs";
+import { isCurated, makePicker, toCandidate, type UsageData } from "@/lib/dashboard/word-pick";
 import { formatRef, isOldTestament, parseRef, type VerseRef } from "@/lib/dashboard/bible-books";
 import usageData from "@/lib/dashboard/data/strongs-usage.json";
 import type { KeyVerse, WordLanguage } from "@/lib/dashboard/types";
 import {
-  foldText,
   repeatedIn,
   repeatedNote,
   repeatedWord,
   type LanguageFill,
   type Repeat,
-  type WordCandidate,
   type WordFill,
 } from "@/lib/dashboard/words";
 
 const CLAUDE_MODEL = "claude-opus-5-5";
 const WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const BOLLS = "https://bolls.life";
-const PER_LANGUAGE = 6;
-const VERSE_CANDIDATES = 4;
 const LANGS: WordLanguage[] = ["hebrew", "greek"];
 const LANG_KEY: Record<WordLanguage, string> = { hebrew: "HEBREW", greek: "GREEK" };
 
-const USAGE = usageData as unknown as {
-  words: Record<string, [string, number][]>;
-  refs: Record<string, string>;
-};
-
-const CURATED = getAllStrongs();
-const isCurated = (e: StrongsEntry) => CURATED.includes(e);
-
-function toCandidate(e: StrongsEntry): WordCandidate {
-  return {
-    number: e.number,
-    language: e.language,
-    translit: e.translit,
-    original: e.original,
-    gloss: e.gloss,
-  };
-}
-
-function wordForms(word: string): string[] {
-  const w = word.trim().toLowerCase();
-  const forms = new Set([w]);
-  if (w.endsWith("ies")) forms.add(`${w.slice(0, -3)}y`);
-  else if (w.endsWith("y")) forms.add(`${w.slice(0, -1)}ies`);
-  if (w.endsWith("s")) forms.add(w.slice(0, -1));
-  else forms.add(`${w}s`);
-  return [...forms];
-}
-
-// Strong's number -> times the KJV renders it as this word (or its plural).
-function kjvUsage(word: string): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const f of wordForms(word)) {
-    for (const [num, times] of USAGE.words[f] ?? []) out.set(num, (out.get(num) ?? 0) + times);
-  }
-  return out;
-}
-
-// ── 1. Choosing the original words ───────────────────────────────
-
-interface Ranked {
-  hebrew: StrongsEntry[];
-  greek: StrongsEntry[];
-  usage: Map<string, number>;
-}
-
-function rankCandidates(word: string): Ranked {
-  const q = foldText(word).trim();
-  const primary = primaryWordsFor(word);
-  const usage = kjvUsage(word);
-  const byNumber = (n: string) =>
-    CURATED.find((e) => e.number === n) ?? searchFullLexicon(n, 1).find((e) => e.number === n);
-
-  const pool = new Map<string, StrongsEntry>();
-  const add = (e: StrongsEntry | undefined) => {
-    if (e?.number && !pool.has(e.number)) pool.set(e.number, e);
-  };
-  primary.forEach((n) => add(byNumber(n)));
-  [...usage.keys()].forEach((n) => add(byNumber(n)));
-  searchStrongs(word).forEach(add);
-  searchFullLexicon(word, 60).forEach(add);
-
-  // Lower is better.
-  const score = (e: StrongsEntry): number => {
-    if (e.number.toLowerCase() === q || foldText(e.translit) === q) return -100_000;
-    const main = primary.indexOf(e.number);
-    if (main >= 0) return -50_000 + main;
-    const times = usage.get(e.number) ?? 0;
-    if (times > 0) return -times;
-    const renderings = (isCurated(e) ? e.english : kjvRenderings(e.number)).map(foldText);
-    const exact = renderings.indexOf(q);
-    if (exact >= 0) return (isCurated(e) ? 1 : 10) + exact;
-    return 60;
-  };
-
-  const sorted = [...pool.values()]
-    .map((e, i) => ({ e, s: score(e) + i * 1e-6 }))
-    .sort((a, b) => a.s - b.s)
-    .map((x) => x.e);
-  return {
-    hebrew: sorted.filter((e) => e.language === "hebrew").slice(0, PER_LANGUAGE),
-    greek: sorted.filter((e) => e.language === "greek").slice(0, PER_LANGUAGE),
-    usage,
-  };
-}
+const { rankCandidates, verseCandidates } = makePicker(usageData as unknown as UsageData, LEXICON);
 
 // ── 2. Research ──────────────────────────────────────────────────
 
@@ -179,37 +88,6 @@ async function bibleLexicon(number: string): Promise<string> {
 
 const lexiconName = (number: string) =>
   number.startsWith("G") ? "Thayer's Greek Lexicon" : "Brown-Driver-Briggs";
-
-// Verses to choose key verses from: the user's own verse, the curated
-// examples, then KJV occurrences - preferring ones where the KJV shows
-// this English word - all in the testament of the language.
-function verseCandidates(
-  lang: WordLanguage,
-  entry: StrongsEntry,
-  word: string,
-  userRef: VerseRef | null,
-): VerseRef[] {
-  const out: VerseRef[] = [];
-  const push = (r: VerseRef | null) => {
-    if (!r || isOldTestament(r.book) !== (lang === "hebrew")) return;
-    if (out.some((o) => o.book === r.book && o.chapter === r.chapter && o.verses[0] === r.verses[0])) return;
-    out.push(r);
-  };
-  push(userRef);
-  if (isCurated(entry)) entry.examples.forEach((ex) => push(parseRef(ex.ref)));
-  const forms = wordForms(word);
-  const occurrences = (USAGE.refs[entry.number] ?? "")
-    .split(" ")
-    .filter(Boolean)
-    .map((s) => {
-      const [loc, english] = s.split(":");
-      const [book, chapter, verse] = loc.split(".").map(Number);
-      return { ref: { book, chapter, verses: [verse] }, matches: forms.includes(english) };
-    })
-    .sort((a, b) => Number(b.matches) - Number(a.matches));
-  occurrences.forEach((o) => push(o.ref));
-  return out.slice(0, VERSE_CANDIDATES);
-}
 
 // Berean Standard Bible text for each ref, in one request.
 async function verseTexts(refs: VerseRef[]): Promise<Map<string, string>> {

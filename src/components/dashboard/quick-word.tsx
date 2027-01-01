@@ -12,6 +12,7 @@ import { DictionaryMeaning } from "@/components/study/dictionary-meaning";
 import { SayIt } from "@/components/study/say-it";
 import { useWords } from "@/lib/dashboard/words-store";
 import { useStudyClient } from "@/lib/study/client";
+import { askFill } from "@/lib/study/offline-words";
 import type { BibleWord, WordLanguage } from "@/lib/dashboard/types";
 import type { LanguageFill, WordFill } from "@/lib/dashboard/words";
 
@@ -65,16 +66,7 @@ export function QuickWord({
     setNote(null);
     setSaved(null);
     try {
-      const r = await fetch(client.fillApi, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ word: w, reference: verse, pick }),
-      });
-      if (!r.ok) {
-        const err = (await r.json().catch(() => ({}))) as { error?: string };
-        throw new Error(err.error ?? String(r.status));
-      }
-      const fresh = (await r.json()) as WordFill;
+      const fresh: WordFill = await askFill(client.fillApi, { word: w, reference: verse, pick });
       // A "Try ..." pick only re-looks-up that one language.
       const merged: WordFill =
         pick && data

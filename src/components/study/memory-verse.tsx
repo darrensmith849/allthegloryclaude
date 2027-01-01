@@ -4,6 +4,7 @@
 // domain), a link to read it in the NIV, and "I know it by heart". Folds
 // down to the reference; next week's verse opens again.
 
+import { bibleFetch } from "@/lib/study/library";
 import { useEffect, useState } from "react";
 import { parsePassage } from "@/lib/dashboard/notes";
 import { bibleAppVerse } from "@/lib/study/plan";
@@ -22,7 +23,7 @@ export function MemoryVerse({ verse, reflectionId, author }: { verse: string; re
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/bible?q=${encodeURIComponent(verse)}`)
+    bibleFetch(verse)
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { results?: { text: string }[] } | null) => {
         if (!live) return;

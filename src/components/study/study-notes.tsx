@@ -29,6 +29,7 @@ import { DayVideo } from "@/components/study/day-video";
 import { DayJump } from "@/components/study/day-jump";
 import { SessionVideo } from "@/components/study/session-video";
 import { ReadHere } from "@/components/study/read-here";
+import { verseFetch } from "@/lib/study/library";
 import { FoldToggle } from "@/components/study/fold-toggle";
 import { FoldPanel } from "@/components/dashboard/fold-panel";
 import { inHold, type Hold } from "@/lib/study/hold";
@@ -1009,7 +1010,7 @@ export function StudyNotes() {
     }
     setVerses((v) => ({ ...v, [n.id]: { loading: true } }));
     try {
-      const r = await fetch(`/api/verse?ref=${encodeURIComponent(ref)}`);
+      const r = await verseFetch(ref);
       const data = await r.json();
       setVerses((v) => ({
         ...v,
