@@ -6,6 +6,22 @@
 
 import { sendPush } from "./push";
 
+// Notes from Daniel posted with a change to the site itself. In the bell only
+// - no phone alerts (those go from "Tell members" on the Members page). Take
+// one out of this list and it's gone from everyone's bell.
+export const SITE_NOTES: { id: string; text: string; at: number }[] = [
+  {
+    id: "site-2027-new-year",
+    at: Date.parse("2027-01-01T06:43:00+02:00"),
+    text:
+      "Happy New Year! May God be revealed to us all, and may we be conformed to His character daily as we read His Word.\n\n" +
+      "A reminder as you go: read our notes in your journal, and watch the YouTube videos linked on the days that have them.\n\n" +
+      "Something new: your journal now works with no internet. Open The Study once while you're online and leave it open for " +
+      "about 30 seconds (from your Home Screen icon, if you use one). After that you can read and write your notes anywhere. " +
+      "What you write offline saves to your account the next time you open The Study with internet.",
+  },
+];
+
 interface D1Like {
   prepare(sql: string): {
     bind(...args: unknown[]): { run(): Promise<unknown> };

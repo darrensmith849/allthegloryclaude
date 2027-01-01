@@ -16,6 +16,7 @@
 import { getDb } from "@/lib/analytics/store";
 import { planDay } from "@/lib/dashboard/notes";
 import { getMember } from "@/lib/study/members";
+import { SITE_NOTES } from "@/lib/study/notices";
 import { memberReach } from "@/lib/study/progress";
 
 export const dynamic = "force-dynamic";
@@ -76,7 +77,10 @@ export async function GET(req: Request) {
     .first<{ notices_seen_at: number | null; created_at: number }>();
   // New to them: since they last opened the bell (or a week before joining).
   const seenAt = row?.notices_seen_at ?? (row?.created_at ?? Date.now()) - 7 * 86_400_000;
-  const notices = results.map(toNotice);
+  const notices = [
+    ...results.map(toNotice),
+    ...SITE_NOTES.filter((n) => n.at > since).map((n) => ({ id: n.id, kind: "message" as const, text: n.text, at: n.at })),
+  ].sort((a, b) => b.at - a.at);
   return Response.json({ notices, unseen: notices.filter((n) => n.at > seenAt).length }, { headers: noStore });
 }
 
