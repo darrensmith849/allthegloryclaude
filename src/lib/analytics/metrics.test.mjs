@@ -29,6 +29,16 @@ assert.equal(sevenDays.granularity, "day");
 assert.equal(sevenDays.start, Date.UTC(2026, 6, 6, 22, 0));
 assert.equal(sevenDays.end, now);
 
+const today = resolveAnalyticsRange("today", now, trackedSince);
+assert.equal(normaliseRangeKey("today"), "today");
+assert.equal(today.start, Date.UTC(2026, 6, 12, 22, 0));
+assert.equal(today.end, now);
+assert.equal(today.granularity, "hour");
+const yesterday = resolveComparison("previous", today, trackedSince);
+assert.equal(yesterday.start, today.start - 86_400_000);
+assert.equal(yesterday.end, now - 86_400_000);
+assert.equal(yesterday.available, true);
+
 const allTime = resolveAnalyticsRange("all", now, trackedSince);
 assert.equal(allTime.start, Date.UTC(2026, 6, 6, 22, 0));
 

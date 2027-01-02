@@ -4,7 +4,7 @@ export const HOUR_MS = 3_600_000;
 
 const JOHANNESBURG_OFFSET_MS = 2 * 60 * 60 * 1000;
 
-export type AnalyticsRangeKey = "7d" | "30d" | "90d" | "ytd" | "all";
+export type AnalyticsRangeKey = "today" | "7d" | "30d" | "90d" | "ytd" | "all";
 export type AnalyticsComparisonKey = "previous" | "year" | "none";
 export type BucketGranularity = "hour" | "day" | "month";
 export type MetricDirection = "up" | "down" | "flat" | "new" | "none";
@@ -47,6 +47,7 @@ export interface TrafficSourceClass {
 }
 
 const RANGE_LABELS: Record<AnalyticsRangeKey, string> = {
+  today: "Today",
   "7d": "Last 7 days",
   "30d": "Last 30 days",
   "90d": "Last 90 days",
@@ -142,7 +143,7 @@ function addDashboardYears(ms: number, years: number): number {
 }
 
 export function normaliseRangeKey(value: string | null | undefined): AnalyticsRangeKey {
-  if (value === "7d" || value === "30d" || value === "90d" || value === "ytd" || value === "all") {
+  if (value === "today" || value === "7d" || value === "30d" || value === "90d" || value === "ytd" || value === "all") {
     return value;
   }
   return "30d";
@@ -171,6 +172,7 @@ export function resolveAnalyticsRange(
   const todayStart = startOfDashboardDayMs(now);
   let start = todayStart - 29 * DAY_MS;
 
+  if (key === "today") start = todayStart;
   if (key === "7d") start = todayStart - 6 * DAY_MS;
   if (key === "90d") start = todayStart - 89 * DAY_MS;
   if (key === "ytd") start = startOfDashboardYearMs(now);
@@ -218,12 +220,14 @@ export function resolveComparison(
     };
   }
 
-  const duration = range.end - range.start;
+  // Today is only part of a day, so measure it against yesterday up to this
+  // same time. The stretch just before midnight would not be a fair match.
+  const duration = range.key === "today" ? DAY_MS : range.end - range.start;
   const start = range.start - duration;
-  const end = range.start;
+  const end = range.end - duration;
   return {
     key,
-    label: "Previous period",
+    label: range.key === "today" ? "Same time yesterday" : "Previous period",
     start,
     end,
     available: !trackedSince || end >= trackedSince,

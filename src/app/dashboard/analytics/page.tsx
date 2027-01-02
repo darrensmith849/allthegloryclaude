@@ -8,7 +8,7 @@ import type { AnalyticsPayload } from "@/app/api/analytics/route";
 
 const POLL_MS = 30_000;
 
-type RangeKey = "7d" | "30d" | "90d" | "ytd" | "all";
+type RangeKey = "today" | "7d" | "30d" | "90d" | "ytd" | "all";
 type CompareKey = "previous" | "year" | "none";
 type ChartMetric = "visitors" | "pageViews" | "musicPlays" | "primaryCtaClicks" | "linkClicks";
 type PageSort = "views" | "uniqueVisitors" | "path";
@@ -26,6 +26,7 @@ const SETUP_ACTIONS = [
 ];
 
 const RANGE_OPTIONS: { value: RangeKey; label: string }[] = [
+  { value: "today", label: "Today" },
   { value: "7d", label: "Last 7 days" },
   { value: "30d", label: "Last 30 days" },
   { value: "90d", label: "Last 90 days" },
@@ -200,7 +201,7 @@ function comparisonCopy({
     return {
       tone: "flat",
       primary: `${unitPlural} recorded - no previous baseline`,
-      secondary: `Previous period: 0 ${unitPlural.toLowerCase()}`,
+      secondary: `${compareLabel}: 0 ${unitPlural.toLowerCase()}`,
     };
   }
 
@@ -215,7 +216,7 @@ function comparisonCopy({
   return {
     tone,
     primary: `${arrow} ${formatChangePct(change.changePct)} vs ${compareLabel.toLowerCase()}`,
-    secondary: `Previous period: ${n(change.previous)} ${previousUnit}`,
+    secondary: `${compareLabel}: ${n(change.previous)} ${previousUnit}`,
   };
 }
 
@@ -405,7 +406,7 @@ function AnalyticsPageInner() {
           >
             {COMPARE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {range === "today" && option.value === "previous" ? "Same time yesterday" : option.label}
               </option>
             ))}
           </select>
