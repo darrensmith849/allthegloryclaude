@@ -28,7 +28,7 @@ import { NoteText } from "@/components/dashboard/note-text";
 import type { BibleWord } from "@/lib/dashboard/types";
 import { useInBibleOrder } from "@/lib/study/name-order";
 import type { SavedName } from "@/lib/study/names-api";
-import { chapterLabel, formatPassage, passageOf, planDay, type StudyDay, type StudyNote } from "@/lib/dashboard/notes";
+import { chapterLabel, formatPassage, parsePassage, passageOf, planDay, type StudyDay, type StudyNote } from "@/lib/dashboard/notes";
 import { verseText } from "@/lib/study/library";
 import { HUMAN_NOTE } from "@/lib/study/plan";
 import { parseYouTube, subscribeUrl } from "@/lib/study/youtube";
@@ -98,6 +98,16 @@ function readingOf(notes: Pick<StudyNote, "book" | "chapter">[]): string {
     })
     .join("; ");
 }
+
+// The chapters a written day covers, from its headings ("## Genesis 14: ...") -
+// some are only talked about in the call, with no note on them.
+const headed = (body = "") =>
+  [...body.matchAll(/^## ([^:\n]+):/gm)].flatMap((m) =>
+    [...m[1].matchAll(/(?:[123] )?[A-Z][a-z]+ \d+/g)].flatMap((x) => {
+      const p = parsePassage(x[0]);
+      return p ? [{ book: p.book, chapter: p.chapter }] : [];
+    }),
+  );
 
 // Tapping a minute plays it in the video at the top of the chapter.
 const PlayAt = createContext<(at: number) => void>(() => {});
@@ -436,7 +446,7 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
             day: c.day,
             n: planDay(c.day).n,
             title: c.title,
-            reading: readingOf(c.refs),
+            reading: readingOf([...c.refs, ...headed(c.body)]),
             notes: [],
             video: parseYouTube(c.video)?.id ?? null,
             written: { day: c.day, title: c.title, body: c.body, checks: "", approvedAt: 1, wovenAt: 0, updatedAt: 0 },
@@ -479,7 +489,7 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
               day,
               n: planDay(day).n,
               title: w?.title || days.get(day)?.title || "",
-              reading: readingOf(list),
+              reading: readingOf([...list, ...headed(w?.body)]),
               notes,
               video: parseYouTube(days.get(day)?.video)?.id ?? null,
               written: w,
