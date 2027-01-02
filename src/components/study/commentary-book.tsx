@@ -32,6 +32,9 @@ import { chapterLabel, formatPassage, passageOf, planDay, type StudyDay, type St
 import { verseText } from "@/lib/study/library";
 import { HUMAN_NOTE } from "@/lib/study/plan";
 import { parseYouTube, subscribeUrl } from "@/lib/study/youtube";
+import { useStudyClient, type StudyClient } from "@/lib/study/client";
+import { withKeptNotes } from "@/lib/study/outbox";
+import { AskYourself } from "./ask-yourself";
 import { DayVideo } from "./day-video";
 
 interface Chapter {
@@ -187,6 +190,23 @@ function Written({ text, video }: { text: string; video: string | null }) {
   );
 }
 
+// "Take This with You", then the questions with somewhere to answer them.
+function Ending({ text, entry, client, notes, onAnswer }: { text: string; entry: Entry; client: StudyClient; notes: StudyNote[]; onAnswer: (n: StudyNote) => void }) {
+  const m = text.match(ASK);
+  if (!m) return <Written text={text} video={entry.video} />;
+  const questions = m[1].trim().split("\n").map((s) => s.replace(/^\d+\. |\s*\{[^}]*\}|\*/g, "").trim());
+  const at = m.index ?? 0;
+  return (
+    <>
+      <Written text={text.slice(0, at)} video={entry.video} />
+      <h3>Ask Yourself</h3>
+      <p className="book-asks-note no-print">Your answers are saved in your own notes for this day. Only you can see them.</p>
+      <AskYourself questions={questions} day={entry.day} client={client} notes={notes} onChange={onAnswer} />
+      <Written text={text.slice(at + m[0].length)} video={entry.video} />
+    </>
+  );
+}
+
 // ── A day not written yet: his notes, each under its verse ───────
 function FromNotes({ notes }: { notes: StudyNote[] }) {
   const [verses, setVerses] = useState<Record<string, string>>({});
@@ -325,6 +345,18 @@ function Scan({ url }: { url: string }) {
 
 const PIN = "atg:book-video-pin";
 const TAKE = /^(?=## Take this with you)/im;
+// "## Ask Yourself" and its numbered questions, at the end.
+const ASK = /^## Ask yourself\s*\n+((?:\d+\. .+(?:\n|$))+)/im;
+
+// Where the reader stopped: the day, and how far down its chapter (0 to 1).
+const PLACE = "atg:book-place";
+// The size of the words (how much bigger than usual).
+const SIZE = "atg:book-size";
+const SIZES = [1, 1.12, 1.25, 1.4];
+interface Place {
+  n: number;
+  down: number;
+}
 
 const stateOf = (e: Entry) =>
   e.written
@@ -371,6 +403,29 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
   );
   const [turn, setTurn] = useState<"next" | "back">("next");
   const top = useRef<HTMLDivElement>(null);
+  const client = useStudyClient();
+  const [mine, setMine] = useState<StudyNote[]>([]); // for the answers under "Ask Yourself"
+  const placeKey = `${PLACE}${member ? "" : ":d"}`;
+  const [place, setPlace] = useState<Place | null>(null);
+  const [size, setSize] = useState(0);
+  useEffect(() => {
+    try {
+      const p = JSON.parse(window.localStorage.getItem(placeKey) ?? "null") as Place | null;
+      if (p && p.n > 0 && p.down >= 0) setPlace(p);
+      setSize(Math.max(0, Math.min(SIZES.length - 1, Number(window.localStorage.getItem(SIZE)) || 0)));
+    } catch {
+      // private window
+    }
+  }, [placeKey]);
+  const resize = (by: number) => {
+    const next = Math.max(0, Math.min(SIZES.length - 1, size + by));
+    setSize(next);
+    try {
+      window.localStorage.setItem(SIZE, String(next));
+    } catch {
+      // not remembered
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -391,6 +446,8 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
           })),
         );
         setFailed(false);
+        const own = await json<{ notes?: StudyNote[] }>(client.notesApi).catch(() => null);
+        setMine(withKeptNotes(client, own?.notes ?? []));
         return;
       }
       const [n, d, c, w, m] = await Promise.all([
@@ -400,6 +457,7 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
         json<{ words?: BibleWord[] }>("/api/words").catch(() => ({ words: [] })),
         json<{ names?: SavedName[] }>("/api/study-names").catch(() => ({ names: [] })),
       ]);
+      setMine(withKeptNotes(client, n.notes ?? []));
       const days = new Map((d.days ?? []).map((x) => [x.day, x]));
       const written = new Map((c.chapters ?? []).map((x) => [x.day, x]));
       const byDay = new Map<string, StudyNote[]>();
@@ -436,8 +494,10 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
     } catch {
       setFailed(true);
     }
-  }, [member]);
+  }, [member, client]);
   useEffect(() => void load(), [load]);
+
+  const answered = useCallback((n: StudyNote) => setMine((list) => [...list.filter((x) => x.id !== n.id), n]), []);
 
   const pages = 3 + (entries?.length ?? 0);
   const go = useCallback(
@@ -455,6 +515,53 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
     },
     [pages, entries, at],
   );
+
+  // Remember the place, as the chapter scrolls.
+  const reading = entries?.[at - 3]?.n;
+  useEffect(() => {
+    if (!reading) return;
+    let wait = 0;
+    let latest: Place | null = null;
+    const keep = () => {
+      wait = 0;
+      const el = top.current?.querySelector(".book-page:not(.is-away)");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      // Right at the end counts as finished.
+      const end = r.bottom < window.innerHeight + 160;
+      const p = { n: reading, down: end ? 1 : Math.max(0, Math.min(0.99, -r.top / r.height)) };
+      latest = p;
+      try {
+        window.localStorage.setItem(placeKey, JSON.stringify(p));
+      } catch {
+        // not remembered
+      }
+    };
+    const onScroll = () => {
+      if (!wait) wait = window.setTimeout(keep, 400);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(wait);
+      window.removeEventListener("scroll", onScroll);
+      if (latest) setPlace(latest); // for the cover
+    };
+  }, [reading, placeKey]);
+
+  // The cover's "Carry on": where they stopped, or the next day once that one's finished.
+  const stopped = place && entries ? entries.findIndex((e) => e.n === place.n) : -1;
+  const done = stopped >= 0 && place!.down === 1 && stopped < entries!.length - 1;
+  const carryOn = stopped < 0 ? null : { page: 3 + stopped + (done ? 1 : 0), n: entries![stopped + (done ? 1 : 0)].n, down: done || place!.down === 1 ? 0 : place!.down };
+  const carry = () => {
+    if (!carryOn) return;
+    go(carryOn.page);
+    if (carryOn.down > 0.02)
+      window.setTimeout(() => {
+        const r = top.current?.querySelector(".book-page:not(.is-away)")?.getBoundingClientRect();
+        if (r) window.scrollTo({ top: window.scrollY + r.top + r.height * carryOn.down, behavior: "instant" });
+      }, 350); // once the page has turned
+  };
 
   // Turn the page with the arrow keys, or a swipe - not while he's writing.
   const editingNow = Boolean(edit);
@@ -476,7 +583,7 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
       const t = e.touches[0];
       // The very edge is the phone's own "go back".
       const edge = t.clientX < 24 || t.clientX > window.innerWidth - 24;
-      from.current = e.touches.length === 1 && !editingNow && !edge ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+      from.current = e.touches.length === 1 && !editingNow && !edge && !(e.target as HTMLElement).closest?.("textarea") ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
     },
     onTouchEnd: (e: React.TouchEvent) => {
       const s = from.current;
@@ -565,7 +672,7 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
   const ready = entries.filter((e) => e.written?.approvedAt).length;
 
   return (
-    <div className="book" ref={top} data-turn={turn} {...swipe}>
+    <div className="book" ref={top} data-turn={turn} style={{ "--book-size": SIZES[size] } as React.CSSProperties} {...swipe}>
       <PlayAt.Provider value={playAt}>
       <div className="book-sides no-print">
         <button type="button" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Turn back a page" title="Back (or press ←)">
@@ -606,11 +713,21 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
           Print
         </button>
       </div>
-      <p className="dash-word-hint no-print book-private">
-        {member
-          ? "New chapters are added as we finish them."
-          : `Members can read the chapters you've approved: ${ready} of ${entries.length}. Only you see the rest.`}
-      </p>
+      <div className="book-under no-print">
+        <p className="dash-word-hint book-private">
+          {member
+            ? "New chapters are added as we finish them."
+            : `Members can read the chapters you've approved: ${ready} of ${entries.length}. Only you see the rest.`}
+        </p>
+        <div className="book-size" role="group" aria-label="Size of the words">
+          <button type="button" onClick={() => resize(-1)} disabled={size === 0} aria-label="Smaller words" title="Smaller words">
+            A−
+          </button>
+          <button type="button" onClick={() => resize(1)} disabled={size === SIZES.length - 1} aria-label="Bigger words" title="Bigger words">
+            A+
+          </button>
+        </div>
+      </div>
       {pdfSay && (
         <p className="dash-word-hint no-print book-private" role="status">
           {pdfSay}
@@ -632,9 +749,20 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
           <p className="book-cover-by">Daniel with Reggie</p>
         </div>
         </div>
-        <button type="button" className="dash-btn dash-btn-primary book-open no-print" onClick={() => go(1)}>
-          Open the book
-        </button>
+        {carryOn ? (
+          <>
+            <button type="button" className="dash-btn dash-btn-primary book-open no-print" onClick={carry}>
+              {done ? `Start Day ${carryOn.n}` : `Carry on from Day ${carryOn.n}`}
+            </button>
+            <button type="button" className="book-again no-print" onClick={() => go(1)}>
+              Open from the beginning
+            </button>
+          </>
+        ) : (
+          <button type="button" className="dash-btn dash-btn-primary book-open no-print" onClick={() => go(1)}>
+            Open the book
+          </button>
+        )}
         <p className="book-swipe no-print">Swipe to turn the pages</p>
       </section>
 
@@ -787,7 +915,7 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
                 {/* The words and names go before "Take This with You". */}
                 {e.written ? <Written text={e.written.body.split(TAKE)[0]} video={e.video} /> : <FromNotes notes={e.notes} />}
                 <WordsAndNames words={e.words} names={e.names} />
-                {e.written && <Written text={e.written.body.split(TAKE).slice(1).join("")} video={e.video} />}
+                {e.written && <Ending text={e.written.body.split(TAKE).slice(1).join("")} entry={e} client={client} notes={mine} onAnswer={answered} />}
               </div>
             )}
 

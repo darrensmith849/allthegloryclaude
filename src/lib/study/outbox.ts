@@ -140,14 +140,14 @@ export function flush(c: StudyClient): Promise<void> {
 
 // ── What the kept changes look like on the page ─────────────────
 
-type NewNote = NoteInput & { id: string };
+type NewNote = NoteInput & { id: string; private?: boolean };
 
 // A note as it will be saved, until the server's copy comes back.
 export function draftNotes(list: StudyNote[], inputs: NewNote[], at = Date.now()): StudyNote[] {
   let seq = list.reduce((m, n) => Math.max(m, n.seq), 0);
   return inputs.map((n) => {
     seq++;
-    return { ...n, seq, position: seq, deletedAt: null, private: false, starredAt: null, createdAt: at, updatedAt: at };
+    return { ...n, seq, position: seq, deletedAt: null, private: Boolean(n.private), starredAt: null, createdAt: at, updatedAt: at };
   });
 }
 

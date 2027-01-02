@@ -98,13 +98,14 @@ async function nextSeq(db: D1Db, s: Scope): Promise<number> {
 const ownId = (v: unknown) =>
   typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v) ? v : undefined;
 
-function insert(db: D1Db, s: Scope, n: NoteInput, seq: number, now: number, id?: string) {
+// `hidden`: private from the start, so it's never shared even for a moment.
+function insert(db: D1Db, s: Scope, n: NoteInput, seq: number, now: number, id?: string, hidden = false) {
   const note: StudyNote = {
     id: id ?? crypto.randomUUID(),
     seq,
     position: seq,
     deletedAt: null,
-    private: false,
+    private: hidden,
     starredAt: null,
     createdAt: now,
     updatedAt: now,
@@ -112,10 +113,10 @@ function insert(db: D1Db, s: Scope, n: NoteInput, seq: number, now: number, id?:
   };
   const stmt = db
     .prepare(
-      `INSERT INTO ${s.notes} (${pre(s)}id, day, page, seq, position, book, chapter, verse, verse_end, text, created_at, updated_at) ` +
-        `VALUES (${preQ(s)}?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
+      `INSERT INTO ${s.notes} (${pre(s)}id, day, page, seq, position, book, chapter, verse, verse_end, text, created_at, updated_at, private) ` +
+        `VALUES (${preQ(s)}?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
     )
-    .bind(...mineArgs(s), note.id, n.day, n.page, seq, seq, n.book, n.chapter, n.verse, n.verseEnd, n.text, now, now);
+    .bind(...mineArgs(s), note.id, n.day, n.page, seq, seq, n.book, n.chapter, n.verse, n.verseEnd, n.text, now, now, hidden ? 1 : 0);
   return { stmt, note };
 }
 
@@ -194,9 +195,9 @@ export function notesApi(scopeOf: ScopeOf) {
       if (Array.isArray(body.import)) {
         const inputs = body.import
           .slice(0, MAX_IMPORT)
-          .map((x) => ({ n: clean(x), id: ownId((x as { id?: unknown } | null)?.id) }))
-          .filter((x): x is { n: NoteInput; id: string | undefined } => Boolean(x.n));
-        const made = inputs.map(({ n, id }) => insert(db, s, n, seq++, now, id));
+          .map((x) => ({ n: clean(x), id: ownId((x as { id?: unknown } | null)?.id), hidden: (x as { private?: unknown } | null)?.private === true }))
+          .filter((x): x is { n: NoteInput; id: string | undefined; hidden: boolean } => Boolean(x.n));
+        const made = inputs.map(({ n, id, hidden }) => insert(db, s, n, seq++, now, id, hidden));
         for (let i = 0; i < made.length; i += 50) await db.batch(made.slice(i, i + 50).map((m) => m.stmt));
         // Sent before and already saved? Answer with the saved notes.
         if (inputs.some((x) => x.id)) {
