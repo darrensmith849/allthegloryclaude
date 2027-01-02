@@ -10,7 +10,7 @@ import { formatRef, isOldTestament, parseRef } from "@/lib/dashboard/bible-books
 import { makeLexicon, type LexData, type Lexicon } from "@/lib/dashboard/lexicon";
 import type { StrongsEntry } from "@/lib/dashboard/strongs";
 import type { WordLanguage } from "@/lib/dashboard/types";
-import { isCurated, makePicker, toCandidate, type UsageData } from "@/lib/dashboard/word-pick";
+import { isCurated, makePicker, NO_MODERN, termMeaning, toCandidate, type ModernData, type UsageData } from "@/lib/dashboard/word-pick";
 import { repeatedIn, repeatedNote, repeatedWord, type LanguageFill, type WordFill } from "@/lib/dashboard/words";
 import { libraryFile, verseText } from "./library";
 
@@ -26,9 +26,13 @@ type Answer = WordFill & { pending?: boolean };
 let tools: { lexicon: Lexicon; picker: ReturnType<typeof makePicker> } | null = null;
 async function open() {
   if (!tools) {
-    const [lex, usage] = await Promise.all([libraryFile<LexData>("lex"), libraryFile<UsageData>("usage")]);
+    const [lex, usage, modern] = await Promise.all([
+      libraryFile<LexData>("lex"),
+      libraryFile<UsageData>("usage"),
+      libraryFile<ModernData>("modern").catch(() => NO_MODERN), // not kept here yet
+    ]);
     const lexicon = makeLexicon(lex);
-    tools = { lexicon, picker: makePicker(usage, lexicon) };
+    tools = { lexicon, picker: makePicker(usage, lexicon, modern) };
   }
   return tools;
 }
@@ -56,17 +60,20 @@ async function fillHere(ask: FillAsk): Promise<Answer> {
     const entry = picked?.language === lang ? picked : lists[lang][0];
     if (!entry) return null;
     const verses = await Promise.all(
-      picker.verseCandidates(lang, entry, lookup, userRef).map(async (r) => ({
+      picker.verseCandidates(lang, entry, lookup, userRef, ranked.refs).map(async (r) => ({
         ref: formatRef(r.book, r.chapter, r.verses),
         text: await verseText(r.book, r.chapter, r.verses).catch(() => ""),
       })),
     );
+    const parts = picked ? undefined : ranked.parts?.[lang];
     return {
       entry: toCandidate(entry),
-      meaning: isCurated(entry)
+      meaning: parts
+        ? termMeaning(parts, (e) => (isCurated(e) ? e.gloss : lexicon.lexiconDefinition(e.number) || e.gloss))
+        : isCurated(entry)
         ? [entry.gloss?.replace(/[.;\s]+$/, ""), entry.usage?.trim()].filter(Boolean).join(". ")
         : lexicon.lexiconDefinition(entry.number) || entry.gloss,
-      meaningSource: isCurated(entry) ? "Study note" : "Strong's Concordance",
+      meaningSource: !parts && isCurated(entry) ? "Study note" : "Strong's Concordance",
       keyVerses: verses.filter((v) => v.text).slice(0, 2),
       application: "",
       alternatives: lists[lang]
@@ -94,7 +101,7 @@ async function fillHere(ask: FillAsk): Promise<Answer> {
     note:
       hebrew || greek
         ? "No internet, so this is from Strong's on your device. Write your own reflection below, or fill it in again when you're back online."
-        : `Couldn't find “${word}” in Strong's. Try the singular form, or a Strong's number like H2617.`,
+        : `Couldn't find “${word}” in the Bible's words. Check the spelling, or try a Strong's number like H2617.`,
   };
 }
 

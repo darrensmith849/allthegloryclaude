@@ -14,7 +14,7 @@ const LIBRARY = "/study/library/v1"; // also in public/offline-sw.js
 
 const files = new Map<string, Promise<unknown>>();
 // A library file from the device; throws if it isn't there and there's no internet.
-export function libraryFile<T>(name: "bible" | "lex" | "usage"): Promise<T> {
+export function libraryFile<T>(name: "bible" | "lex" | "usage" | "modern" | "line" | "order"): Promise<T> {
   let p = files.get(name);
   if (!p) {
     p = fetch(`${LIBRARY}/${name}.json`).then((r) => {

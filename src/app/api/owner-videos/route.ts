@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     .first<{ video: string | null; shared: number }>();
   if (!row?.video) return Response.json({ error: "There's no video on that day." }, { status: 404 });
   const last = await db
-    .prepare("SELECT day_to FROM study_notices WHERE day = ?1 ORDER BY created_at DESC LIMIT 1")
+    .prepare("SELECT day_to FROM study_notices WHERE day = ?1 AND kind = 'video' ORDER BY created_at DESC LIMIT 1")
     .bind(day)
     .first<{ day_to: string | null }>();
   await addVideoNotice(db, { day, dayTo: last?.day_to ?? null, video: row.video });

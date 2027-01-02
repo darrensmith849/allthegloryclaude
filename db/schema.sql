@@ -494,7 +494,7 @@ CREATE INDEX IF NOT EXISTS member_suggestions_member ON member_suggestions (memb
 -- an alert too (src/lib/study/notices.ts).
 CREATE TABLE IF NOT EXISTS study_notices (
   id         TEXT PRIMARY KEY,
-  kind       TEXT NOT NULL,          -- 'video' | 'message'
+  kind       TEXT NOT NULL,          -- 'video' | 'message' | 'notes' (a day's notes are finished; message: its chapters)
   day        TEXT NOT NULL,          -- the first day it's on, YYYY-MM-DD (a message: the day it was posted)
   day_to     TEXT,                   -- the last day the call covered
   video      TEXT,

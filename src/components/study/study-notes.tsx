@@ -33,6 +33,7 @@ import { verseFetch } from "@/lib/study/library";
 import { FoldToggle } from "@/components/study/fold-toggle";
 import { FoldPanel } from "@/components/dashboard/fold-panel";
 import { inHold, type Hold } from "@/lib/study/hold";
+import { useInBibleOrder, useNamesOrder } from "@/lib/study/name-order";
 import { WordRow } from "@/components/dashboard/word-entry";
 import { useWords } from "@/lib/dashboard/words-store";
 import { useStudyClient, type StudyClient } from "@/lib/study/client";
@@ -81,6 +82,12 @@ const UNDATED = "undated";
 const TRASH = "deleted"; // the Recycle bin view
 const STARRED = "starred"; // starred days and notes, newest star first
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// What ticking a day did about telling members (src/lib/study/days-api.ts).
+interface Told {
+  told?: "sent" | "already" | "none" | "private" | "held" | "closed";
+  devices?: number;
+}
 
 interface Verse {
   chapter: number;
@@ -194,6 +201,10 @@ export function StudyNotes() {
   // Owner: his 2026 New Testament days, kept for members until they reach them.
   const [hold, setHold] = useState<Hold | null>(null);
   const [holdReaders, setHoldReaders] = useState<string[]>([]);
+  // Owner: the days members have been told are ready, and what happened just now.
+  const [told, setTold] = useState<Record<string, number>>({});
+  const [toldSay, setToldSay] = useState<{ day: string; text: string } | null>(null);
+  const [telling, setTelling] = useState(false);
   // Members: the dates (MM-DD) the owner's study has notes for, with a label.
   const [studyOn, setStudyOn] = useState<Map<string, string>>(() => new Map());
   const [studyChapters, setStudyChapters] = useState<Map<string, string[]>>(() => new Map());
@@ -341,10 +352,11 @@ export function StudyNotes() {
     setDays(cachedDays);
     fetch(client.daysApi, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { days?: StudyDay[]; hold?: Hold | null; holdReaders?: string[] } | null) => {
+      .then((data: { days?: StudyDay[]; hold?: Hold | null; holdReaders?: string[]; told?: { day: string; at: number }[] } | null) => {
         if (!data?.days) return;
         setHold(data.hold ?? null);
         setHoldReaders(data.holdReaders ?? []);
+        setTold(Object.fromEntries((data.told ?? []).map((t) => [t.day, t.at])));
         const map = withKeptDays(client, Object.fromEntries(data.days.map((d) => [d.day, d])));
         setDays(map);
         writeStore(DAYS_KEY, map);
@@ -725,7 +737,9 @@ export function StudyNotes() {
     [allWords, day],
   );
   const wordDays = useMemo(() => new Set(allWords.map((w) => w.day).filter(Boolean)), [allWords]);
-  const dayNames = useMemo(() => savedNames.filter((n) => n.day === day && !n.deletedAt), [savedNames, day]);
+  const [namesBy, setNamesBy] = useNamesOrder();
+  const namesAdded = useMemo(() => savedNames.filter((n) => n.day === day && !n.deletedAt), [savedNames, day]);
+  const dayNames = useInBibleOrder(namesAdded, namesBy === "bible");
   const undatedCount = liveNotes.length - [...counts.values()].reduce((a, b) => a + b, 0);
 
   // The same calendar day in other years - the One Year Bible comes round
@@ -954,13 +968,49 @@ export function StudyNotes() {
     return `✓ Members told - it's under the 🔔 in their study${data.devices ? `, and ${data.devices} ${data.devices === 1 ? "phone gets" : "phones get"} an alert` : ""}.`;
   }
 
+  // What ticking a day (or "Tell members") did, in a line under the button.
+  function noteTold(d: string, x: Told) {
+    if (x.told === "sent" || x.told === "already") setTold((all) => ({ ...all, [d]: all[d] ?? Date.now() }));
+    const phones = x.devices ? `, and ${x.devices} ${x.devices === 1 ? "phone gets" : "phones get"} an alert` : "";
+    const text =
+      x.told === "sent"
+        ? `✓ Members told your notes are ready - it's under the 🔔 in their study${phones}.`
+        : x.told === "private"
+          ? "Members weren't told - this day is set to private."
+          : x.told === "held"
+            ? "Members weren't told - these notes are kept until their own reading gets here."
+            : x.told === "closed"
+              ? "Members weren't told - your study isn't open to them yet."
+              : "";
+    setToldSay(text ? { day: d, text } : null);
+  }
+  async function tellMembers(d: string) {
+    setTelling(true);
+    try {
+      const r = await fetch(client.daysApi, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: d, tell: true }) });
+      const data = (await r.json().catch(() => ({}))) as Told & { error?: string };
+      if (!r.ok) throw new Error(data.error);
+      if (data.told === "none") setToldSay({ day: d, text: "There are no notes on this day for members to read yet." });
+      else noteTold(d, data);
+    } catch (e) {
+      setToldSay({ day: d, text: (e instanceof Error && e.message) || "Couldn't tell members - check your connection." });
+    } finally {
+      setTelling(false);
+    }
+  }
+
   // Tick a day's reading as done (or not). Saved per day, kept for good.
   async function toggleRead(d: string) {
     const was = days[d]?.readAt ?? null;
     const optimistic = { ...days, [d]: { ...(days[d] ?? { day: d, title: "", takeaway: "", shared: true, updatedAt: Date.now() }), readAt: was ? null : Date.now() } };
     setDays(optimistic);
     try {
-      const data = await change<{ day?: StudyDay }>(client, { api: "days", method: "PATCH", body: { day: d, read: !was } });
+      const data = await change<{ day?: StudyDay } & Told>(client, { api: "days", method: "PATCH", body: { day: d, read: !was } });
+      if (client.kind === "owner") {
+        if (was) setToldSay(null);
+        else if (!data) setToldSay({ day: d, text: "Saved here. Members are told when you're back online." });
+        else noteTold(d, data);
+      }
       const next = data?.day ? { ...optimistic, [d]: data.day } : optimistic;
       setDays(next);
       writeStore(DAYS_KEY, next);
@@ -1724,10 +1774,22 @@ export function StudyNotes() {
                       type="button"
                       className={`dash-btn dash-btn-ghost dash-note-nav dash-read-btn ${readDays.has(day) ? "is-read" : ""}`}
                       onClick={() => toggleRead(day)}
-                      title={readDays.has(day) ? "Read - tap to undo" : "Tick when you've read this day's passages"}
+                      title={
+                        readDays.has(day)
+                          ? "Read - tap to undo"
+                          : client.kind === "owner"
+                            ? "Tick when you've finished this day - members are told your notes are ready"
+                            : "Tick when you've read this day's passages"
+                      }
                     >
                       {readDays.has(day) ? "✓ Read" : "Mark as read"}
                     </button>
+                    {/* Ticked before members were told (or last year): tell them now. */}
+                    {client.kind === "owner" && readDays.has(day) && !told[day] && dayNotes.length > 0 && !inHold(day, hold) && (
+                      <button type="button" className="dash-btn dash-btn-ghost dash-note-nav" disabled={telling} onClick={() => void tellMembers(day)} title="Tell members this day's notes are ready to read">
+                        {telling ? "Telling them…" : "🔔 Tell members"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={`dash-btn dash-btn-ghost dash-note-nav dash-star-btn ${days[day]?.starredAt ? "is-starred" : ""}`}
@@ -1737,6 +1799,12 @@ export function StudyNotes() {
                       {days[day]?.starredAt ? "★ Starred day" : "☆ Star this day"}
                     </button>
                   </div>
+                )}
+
+                {client.kind === "owner" && isDay(day) && toldSay?.day === day && (
+                  <p className="dash-word-hint dash-told" role="status">
+                    {toldSay.text}
+                  </p>
                 )}
 
                 {isDay(day) && client.sharing && <SessionVideo key={day} url={days[day]?.video} dayN={planDay(day).n} onSave={saveVideo} onNotify={client.kind === "owner" ? notifyVideo : undefined} />}
@@ -2133,6 +2201,21 @@ export function StudyNotes() {
                         {sections.names !== false ? "▾" : "▸"}
                       </span>
                     </button>
+                    {sections.names !== false && dayNames.length > 1 && (
+                      <div className="names-order" role="group" aria-label="Order of the names">
+                        {(
+                          [
+                            ["bible", "Bible order"],
+                            ["added", "As I added them"],
+                          ] as const
+                        ).map(([v, text]) => (
+                          <button key={v} type="button" className={namesBy === v ? "is-on" : ""} aria-pressed={namesBy === v} onClick={() => setNamesBy(v)}>
+                            {text}
+                          </button>
+                        ))}
+                        {client.kind === "owner" && <a href="/dashboard/names#line">Adam to Jesus →</a>}
+                      </div>
+                    )}
                     {sections.names !== false &&
                       dayNames.map((n) => (
                         <NameRow

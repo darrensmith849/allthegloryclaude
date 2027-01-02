@@ -85,6 +85,24 @@ function toEntry(num: string, e: LexEntry, lang: "greek" | "hebrew"): StrongsEnt
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
 
+// How a Hebrew or Greek word sounds, however it's spelled in English letters:
+// "elohim" and "ʼĕlôhîym", "ruach" and "rûwach", "chesed" and "hesed".
+export function soundOf(s: string): string {
+  return norm(s)
+    .replace(/[^a-z]/g, "")
+    .replace(/iy|ey/g, "i")
+    .replace(/ow/g, "o")
+    .replace(/uw/g, "u")
+    .replace(/ph/g, "f")
+    .replace(/kh|ch/g, "h")
+    .replace(/tz/g, "ts")
+    .replace(/[qc]/g, "k")
+    .replace(/w/g, "v")
+    .replace(/y/g, "i")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/h$/, "");
+}
+
 export function makeLexicon({ greek, hebrew }: LexData) {
   function searchFullLexicon(query: string, limit = 16): StrongsEntry[] {
     const raw = (query ?? "").trim();
@@ -146,6 +164,26 @@ export function makeLexicon({ greek, hebrew }: LexData) {
     return [...exact, ...partial].slice(0, limit);
   }
 
+  // Words typed as they sound ("seraphim", "torah"), Hebrew plurals too.
+  let sounds: Map<string, string[]> | null = null;
+  function searchBySound(query: string): StrongsEntry[] {
+    if (!sounds) {
+      sounds = new Map();
+      for (const dict of [hebrew, greek])
+        for (const num in dict) {
+          const k = soundOf(dict[num].t || "");
+          if (k.length > 2) sounds.set(k, [...(sounds.get(k) ?? []), num]);
+        }
+    }
+    const k = soundOf(query);
+    const keys = [k, k.replace(/(?:im|ot)$/, ""), k.replace(/s$/, "")].filter((x, i, a) => x.length > 2 && a.indexOf(x) === i);
+    for (const x of keys) {
+      const nums = sounds.get(x);
+      if (nums) return nums.map((n) => toEntry(n, lookup(n)!, n.startsWith("G") ? "greek" : "hebrew"));
+    }
+    return [];
+  }
+
   function lookup(number: string): LexEntry | undefined {
     const n = number.toUpperCase();
     return n.startsWith("G") ? greek[n] : n.startsWith("H") ? hebrew[n] : undefined;
@@ -194,6 +232,6 @@ export function makeLexicon({ greek, hebrew }: LexData) {
     return /[.!?]$/.test(d) ? d : `${d}.`;
   }
 
-  return { searchFullLexicon, kjvRenderings, lexiconDefinition };
+  return { searchFullLexicon, searchBySound, kjvRenderings, lexiconDefinition };
 }
 export type Lexicon = ReturnType<typeof makeLexicon>;

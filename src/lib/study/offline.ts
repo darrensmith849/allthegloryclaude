@@ -27,7 +27,7 @@ const APPS = {
 } as const;
 export type OfflineApp = keyof typeof APPS;
 
-const KEPT_KEY = (app: OfflineApp) => `atg:offline:${app}:kept2`; // 2: with the library
+const KEPT_KEY = (app: OfflineApp) => `atg:offline:${app}:kept3`; // 2: with the library; 3: with modern.json
 const KEEP_EVERY = 6 * 3_600_000;
 
 const running = (reg: ServiceWorkerRegistration) =>

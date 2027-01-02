@@ -7,6 +7,8 @@
 // each language is the main word.
 
 export const PRIMARY_WORDS: Record<string, string[]> = {
+  hesed: ["H2617"],
+  torah: ["H8451"],
   abide: ["H3427", "G3306"],
   altar: ["H4196", "G2379"],
   amen: ["H543", "G281"],

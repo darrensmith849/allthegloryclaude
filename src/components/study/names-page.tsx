@@ -15,7 +15,7 @@ import { DICT_CREDIT, NameLookup } from "./name-lookup";
 import { NamesInReading } from "./names-in-reading";
 import { SayIt, speakable } from "./say-it";
 
-type Tab = NameGroup | "people";
+type Tab = NameGroup | "people" | "line";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "god", label: "Names of God" },
@@ -35,7 +35,7 @@ interface VerseView {
   error?: string;
 }
 
-function KeyVerse({ refText }: { refText: string }) {
+export function KeyVerse({ refText }: { refText: string }) {
   const [v, setV] = useState<VerseView | null>(null);
   async function toggle() {
     if (v) return setV(null);
@@ -129,7 +129,10 @@ function NameCard({ n, open, onToggle }: { n: DivineName; open: boolean; onToggl
   );
 }
 
-export function NamesPage() {
+// `line`: one more tab, "Adam to Jesus" (Daniel's dashboard) - #line opens it.
+export function NamesPage({ line }: { line?: React.ReactNode } = {}) {
+  const tabs = line ? [...TABS, { id: "line" as const, label: "Adam to Jesus" }] : TABS;
+
   const [tab, setTab] = useState<Tab>("god");
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [filter, setFilter] = useState("");
@@ -140,6 +143,7 @@ export function NamesPage() {
   useEffect(() => {
     const go = () => {
       const id = decodeURIComponent(window.location.hash.slice(1));
+      if (id === "line") return setTab("line");
       const n = NAMES.find((x) => x.id === id);
       if (!n) return;
       setTab(n.group);
@@ -153,7 +157,7 @@ export function NamesPage() {
   }, []);
 
   const list = useMemo(() => {
-    if (tab === "people") return [];
+    if (tab === "people" || tab === "line") return [];
     const f = fold(filter.trim());
     return NAMES.filter(
       (n) => n.group === tab && (!f || fold(`${n.name} ${n.english} ${n.meaning} ${n.reads} ${n.translit ?? ""}`).includes(f)),
@@ -182,7 +186,7 @@ export function NamesPage() {
       </div>
 
       <div className="names-tabs" role="tablist" aria-label="Names">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -198,7 +202,9 @@ export function NamesPage() {
 
       <div className="dash-grid">
         <div className="dash-col-8 names-main">
-          {tab === "people" ? (
+          {tab === "line" ? (
+            line
+          ) : tab === "people" ? (
             <Panel eyebrow="People & places" title="Look up a name" className="names-people">
               <p className="dash-word-hint mb-3">
                 Who they were, and what their name means - from Aaron to Zerubbabel. Tap the speaker to hear the name said.

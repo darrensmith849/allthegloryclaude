@@ -4550,6 +4550,51 @@ a.study-weekly:hover { border-color: var(--colour-amber); }
 .session-video-upto { display: flex; align-items: center; gap: 8px; flex-basis: 100%; font-size: 13px; color: var(--colour-ink-soft); }
 .session-video .session-video-upto .dash-input { width: 84px; flex: none; }
 
+/* Adam to Jesus (src/components/study/adam-to-jesus.tsx), and the order of a day's names */
+.names-order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.names-order button { padding: 7px 13px; border-radius: 999px; border: 1px solid rgb(var(--gold-rgb) / 0.3); font-size: 13.5px; font-weight: 600; color: var(--colour-ink-soft); cursor: pointer; }
+.names-order button.is-on { background: rgb(var(--gold-rgb) / 0.16); border-color: rgb(var(--gold-rgb) / 0.6); color: var(--colour-ink-strong); }
+.names-order a { margin-left: auto; padding: 7px 2px; font-size: 13.5px; font-weight: 600; color: var(--colour-amber); }
+.dash-note-words .names-order { margin: 4px 0 8px; }
+.dash-told { margin: 8px 0 0; }
+.line-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.line-flow-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; color: var(--colour-ink-soft); cursor: pointer; }
+.line-flow-pick input { width: 17px; height: 17px; accent-color: var(--colour-amber); }
+.line-intro { margin: 12px 0 8px; }
+.line-list { margin: 0; padding: 0; list-style: none; }
+.line-row { border-top: 1px solid rgb(var(--gold-rgb) / 0.16); }
+.line-top { display: flex; align-items: center; gap: 8px; }
+.line-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 0; text-align: left; cursor: pointer; }
+.line-no { flex: none; width: 26px; text-align: right; font-size: 13px; color: var(--colour-ink-quiet); font-variant-numeric: tabular-nums; }
+.line-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.line-name { font-family: var(--font-read), Georgia, serif; font-size: 19px; line-height: 1.3; color: var(--colour-ink-strong); }
+.line-name em { font-size: 14px; color: var(--colour-ink-quiet); }
+.line-studied { margin-left: 8px; font-family: inherit; font-size: 14px; color: rgb(var(--ok-rgb)); }
+.line-means { font-size: 15px; line-height: 1.4; color: var(--colour-amber); font-weight: 600; }
+.is-unsure > .line-top .line-means { color: var(--colour-ink-quiet); font-weight: 400; }
+.line-row.is-wife .line-name { font-size: 17px; }
+.line-sure { flex: none; padding: 3px 9px; border-radius: 999px; border: 1px solid rgb(var(--gold-rgb) / 0.25); font-size: 11.5px; font-weight: 600; color: var(--colour-ink-quiet); white-space: nowrap; }
+.line-sure.is-bible { background: rgb(var(--gold-rgb) / 0.16); border-color: rgb(var(--gold-rgb) / 0.55); color: var(--colour-ink-strong); }
+.line-more { padding: 0 0 14px 38px; font-size: 15px; line-height: 1.55; color: var(--colour-ink-soft); }
+.line-more p { margin: 0 0 8px; }
+.line-old { font-size: 13.5px; color: var(--colour-ink-quiet); }
+.line-here { display: flex; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; font-weight: 600; color: var(--colour-amber); }
+.line-here::before, .line-here::after { content: ""; flex: 1; height: 2px; background: rgb(var(--gold-rgb) / 0.55); }
+.line-flow { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 14px 0 4px; }
+.line-flow span { display: inline-flex; flex-direction: column; }
+.line-flow b { font-family: var(--font-read), Georgia, serif; font-size: 19px; font-weight: 500; line-height: 1.3; color: var(--colour-ink-strong); }
+.line-flow small { font-size: 12.5px; color: var(--colour-ink-quiet); }
+.line-flow .is-unsure b { color: var(--colour-ink-quiet); font-style: italic; }
+.line-flow .is-here { padding-right: 16px; border-right: 2px solid rgb(var(--gold-rgb) / 0.7); }
+.line-note { margin-top: 18px; padding: 16px 18px; border-radius: 16px; background: rgb(var(--gold-rgb) / 0.08); font-size: 14.5px; line-height: 1.55; color: var(--colour-ink-soft); }
+.line-note strong { color: var(--colour-ink-strong); }
+.line-note p { margin: 6px 0 0; }
+@media (max-width: 640px) {
+  .line-head { gap: 9px; }
+  .line-no { width: 20px; }
+  .line-more { padding-left: 29px; }
+}
+
 /* Bible names saved to a day ("Names studied") */
 .name-row-top { display: flex; align-items: center; gap: 8px; }
 .name-row-top .dash-word-row-head { flex: 1; min-width: 0; }

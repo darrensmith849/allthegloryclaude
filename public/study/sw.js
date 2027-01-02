@@ -9,7 +9,7 @@ importScripts("/offline-sw.js");
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
-// Which video alerts this device has already shown.
+// Which alerts this device has already shown.
 async function shownBefore(id) {
   try {
     const cache = await caches.open("atg-notices");
@@ -32,17 +32,24 @@ self.addEventListener("push", (event) => {
       } catch {
         // offline - a plain reminder below
       }
-      const n = info && info.notice;
-      if (n && n.kind === "message" && !(await shownBefore(n.id))) {
-        return self.registration.showNotification("A note from Daniel", {
+      // The newest one not shown here yet (two posted together: two alerts).
+      let n = null;
+      for (const x of (info && (info.recent || [info.notice])) || []) {
+        if (x && !(await shownBefore(x.id))) {
+          n = x;
+          break;
+        }
+      }
+      if (n && n.kind === "message") {
+        return self.registration.showNotification(n.title || "A note from Daniel", {
           body: n.text,
           icon: "/study/icon-192.png",
           badge: "/study/favicon.png",
           tag: `the-study-note-${n.id}`,
-          data: { url: "/study" },
+          data: { url: n.url || "/study" },
         });
       }
-      if (n && n.kind !== "message" && !(await shownBefore(n.id))) {
+      if (n) {
         const days = n.to ? `Days ${n.from}-${n.to}` : `Day ${n.from}`;
         return self.registration.showNotification(`New video · ${days}`, {
           body: `Daniel and Reggie's call is up${n.title ? ` - ${n.title}` : ""}. Tap to watch it in your journal.`,

@@ -25,7 +25,7 @@ import { getDb } from "@/lib/analytics/store";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { StrongsEntry } from "@/lib/dashboard/strongs";
 import { kjvRenderings, LEXICON, lexiconDefinition, searchFullLexicon } from "@/lib/dashboard/full-strongs";
-import { isCurated, makePicker, toCandidate, type UsageData } from "@/lib/dashboard/word-pick";
+import { isCurated, makePicker, NO_MODERN, termMeaning, toCandidate, type ModernData, type TermPart, type UsageData } from "@/lib/dashboard/word-pick";
 import { formatRef, isOldTestament, parseRef, type VerseRef } from "@/lib/dashboard/bible-books";
 import usageData from "@/lib/dashboard/data/strongs-usage.json";
 import type { KeyVerse, WordLanguage } from "@/lib/dashboard/types";
@@ -44,7 +44,26 @@ const BOLLS = "https://bolls.life";
 const LANGS: WordLanguage[] = ["hebrew", "greek"];
 const LANG_KEY: Record<WordLanguage, string> = { hebrew: "HEBREW", greek: "GREEK" };
 
-const { rankCandidates, verseCandidates } = makePicker(usageData as unknown as UsageData, LEXICON);
+// Modern words and terms are a file beside the site, not built into it (the
+// Worker is near its size limit). Read once; without it, the KJV's words still work.
+type Picker = ReturnType<typeof makePicker>;
+let picker: Picker | null = null;
+async function getPicker(req: Request): Promise<Picker> {
+  if (picker) return picker;
+  const url = new URL("/study/library/v1/modern.json", req.url);
+  let modern: ModernData | null = null;
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const assets = (env as unknown as { ASSETS?: { fetch(u: URL): Promise<Response> } }).ASSETS;
+    const r = assets ? await assets.fetch(url) : await fetch(url);
+    if (r.ok) modern = (await r.json()) as ModernData;
+  } catch (e) {
+    console.error("modern words:", e);
+  }
+  const made = makePicker(usageData as unknown as UsageData, LEXICON, modern ?? NO_MODERN);
+  if (modern) picker = made; // else try again next time
+  return made;
+}
 
 // ── 2. Research ──────────────────────────────────────────────────
 
@@ -192,7 +211,12 @@ interface LangResearch {
   lexicon: string; // Thayer's / BDB senses ("" if unavailable)
   verses: (KeyVerse & { label: string })[]; // H1, H2... / G1, G2...
   needsMeaning: boolean; // false for curated words with a hand-written note
+  parts?: TermPart[]; // a term that's more than one word in the original
 }
+
+// "bên", or "“sons of God” (bên + ʼĕlôhîym)".
+const called = (l: LangResearch, word: string) => (l.parts ? `"${word}" (${l.parts.map((p) => p.entry.translit).join(" + ")})` : l.entry.translit);
+const partMeaning = (e: StrongsEntry) => (isCurated(e) ? e.gloss : lexiconDefinition(e.number) || e.gloss);
 
 interface Written {
   english: string;
@@ -221,6 +245,9 @@ function researchPrompt(
       l.lexicon ? `${lexiconName(l.entry.number)}: ${l.lexicon}` : "",
       `Strong's: ${lexiconDefinition(l.entry.number) || l.entry.gloss} KJV renders it: ${kjvRenderings(l.entry.number).slice(0, 8).join(", ")}.`,
       isCurated(l.entry) ? `Study note: ${l.entry.gloss}. ${l.entry.usage}` : "",
+      l.parts
+        ? `"${word}" is more than one word in the original, said together: ${l.parts.map((p) => `"${p.word}" is ${p.entry.original} ${p.entry.translit} (${p.entry.number}) - ${partMeaning(p.entry)}`).join(" ")} Explain the whole term, not just one of its words. If readers understand it in more than one way, say so briefly and take no side.`
+        : "",
       l.verses.length
         ? `Verses that use this word (Berean Standard Bible):\n${l.verses.map((v) => `${v.label}. ${v.ref} - "${v.text}"`).join("\n")}`
         : "",
@@ -281,6 +308,7 @@ async function writeWithWorkersAI(
   langs: LangResearch[],
   repeat: Repeat | null,
   reference: string,
+  word: string,
 ): Promise<Written> {
   const asks = [
     "ENGLISH: one or two plain sentences defining the English word in the sense the Bible uses it, chosen from the dictionary senses (never mention the dictionary or number the senses).",
@@ -290,12 +318,12 @@ async function writeWithWorkersAI(
     const k = LANG_KEY[l.lang];
     if (l.needsMeaning) {
       asks.push(
-        `${k}_MEANING: two or three plain sentences on what ${l.entry.translit} means, faithful to the lexicon entry - include how it is used of God and of people if the lexicon says so.`,
+        `${k}_MEANING: two or three plain sentences on what ${called(l, word)} means, faithful to the lexicon entry - include how it is used of God and of people if the lexicon says so.`,
       );
     }
     if (l.verses.length) {
       asks.push(
-        `${k}_VERSES: the labels of the one or two verses above that best show what ${l.entry.translit} means, e.g. ${l.verses[0].label}`,
+        `${k}_VERSES: the labels of the one or two verses above that best show what ${called(l, word)} means, e.g. ${l.verses[0].label}`,
       );
     }
     asks.push(`${k}_LIFE: ${LIFE_RULE}`);
@@ -344,6 +372,7 @@ async function writeWithClaude(
   langs: LangResearch[],
   repeat: Repeat | null,
   reference: string,
+  word: string,
 ): Promise<Written> {
   const langSchema = (l: LangResearch) => ({
     type: "object",
@@ -351,7 +380,7 @@ async function writeWithClaude(
       meaning: {
         type: "string",
         description: l.needsMeaning
-          ? `Two or three plain sentences on what ${l.entry.translit} means, faithful to the lexicon entry.`
+          ? `Two or three plain sentences on what ${called(l, word)} means, faithful to the lexicon entry.`
           : "Empty string - this word already has a study note.",
       },
       verses: {
@@ -437,7 +466,7 @@ async function cacheDb() {
   return getDb().catch(() => null);
 }
 const cacheKey = (word: string, reference: string, pick: string, only: string) =>
-  ["v2", word.toLowerCase(), reference.toLowerCase().replace(/\s+/g, " "), pick, only].join("|");
+  ["v3", word.toLowerCase(), reference.toLowerCase().replace(/\s+/g, " "), pick, only].join("|");
 
 // quick: everything except the AI-written reflection (lexicon meaning, verses,
 // dictionary), which takes a second - the reflection follows in a second call.
@@ -469,6 +498,7 @@ export async function fillWord(req: Request, opts: { ai?: boolean; aiNote?: stri
   // "Lord, Lord" is looked up as "Lord".
   const typedRepeat = repeatedWord(word);
   const lookup = typedRepeat?.word ?? word;
+  const { rankCandidates, verseCandidates } = await getPicker(req);
   const ranked = rankCandidates(lookup);
   const lists: Record<WordLanguage, StrongsEntry[]> = { hebrew: ranked.hebrew, greek: ranked.greek };
 
@@ -503,7 +533,7 @@ export async function fillWord(req: Request, opts: { ai?: boolean; aiNote?: stri
 
   // Research, all at once.
   const candidates = Object.fromEntries(
-    langs.map((l) => [l, verseCandidates(l, chosen[l]!, lookup, userRef)]),
+    langs.map((l) => [l, verseCandidates(l, chosen[l]!, lookup, userRef, ranked.refs)]),
   ) as Record<WordLanguage, VerseRef[]>;
   const [senses, texts, ...lexicons] = await Promise.all([
     englishSenses(lookup),
@@ -514,7 +544,9 @@ export async function fillWord(req: Request, opts: { ai?: boolean; aiNote?: stri
     lang,
     entry: chosen[lang]!,
     lexicon: lexicons[i],
-    needsMeaning: !isCurated(chosen[lang]!),
+    // The term's own words - unless another word was picked instead.
+    parts: ranked.parts?.[lang]?.[0].entry.number === chosen[lang]!.number && !picked ? ranked.parts[lang] : undefined,
+    needsMeaning: !isCurated(chosen[lang]!) || Boolean(ranked.parts?.[lang] && !picked),
     verses: candidates[lang]
       .map((r) => {
         const ref = formatRef(r.book, r.chapter, r.verses);
@@ -539,10 +571,10 @@ export async function fillWord(req: Request, opts: { ai?: boolean; aiNote?: stri
     const prompt = researchPrompt(lookup, reference, senses, research, repeat, verseText, passage);
     const key = process.env.ANTHROPIC_API_KEY;
     try {
-      if (key) written = await writeWithClaude(key, prompt, research, repeat, reference);
+      if (key) written = await writeWithClaude(key, prompt, research, repeat, reference, lookup);
       else {
         const ai = await workersAI();
-        if (ai) written = await writeWithWorkersAI(ai, prompt, research, repeat, reference);
+        if (ai) written = await writeWithWorkersAI(ai, prompt, research, repeat, reference, lookup);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -558,10 +590,14 @@ export async function fillWord(req: Request, opts: { ai?: boolean; aiNote?: stri
     if (!r) return null;
     const w = written?.per[lang];
     const aiMeaning = r.needsMeaning ? goodMeaning(w?.meaning ?? "") : "";
-    const meaning = isCurated(r.entry)
+    const meaning = r.parts
+      ? aiMeaning || termMeaning(r.parts, partMeaning)
+      : isCurated(r.entry)
       ? [r.entry.gloss?.replace(/[.;\s]+$/, ""), r.entry.usage?.trim()].filter(Boolean).join(". ")
       : aiMeaning || r.lexicon || lexiconDefinition(r.entry.number) || r.entry.gloss;
-    const source = isCurated(r.entry)
+    const source = r.parts
+      ? `Strong's${aiMeaning ? ", in plain English" : " Concordance"}`
+      : isCurated(r.entry)
       ? "Study note"
       : aiMeaning
         ? `${r.lexicon ? lexiconName(r.entry.number) : "Strong's"}, in plain English`
@@ -616,7 +652,7 @@ export async function fillWord(req: Request, opts: { ai?: boolean; aiNote?: stri
       repeated: repeat ? repeatedNote(repeat.times) : undefined,
       ai: false,
       pending: Boolean(research.length) && opts.ai !== false,
-      note: !hebrew && !greek ? `Couldn't find “${word}” in Strong's. Try the singular form, or a Strong's number like H2617.` : opts.ai === false ? opts.aiNote : undefined,
+      note: !hebrew && !greek ? `Couldn't find “${word}” in the Bible's words. Check the spelling, or try a Strong's number like H2617.` : opts.ai === false ? opts.aiNote : undefined,
     });
   }
   const result: WordFill = {
@@ -629,7 +665,7 @@ export async function fillWord(req: Request, opts: { ai?: boolean; aiNote?: stri
     note:
       note ??
       (!hebrew && !greek
-        ? `Couldn't find “${word}” in Strong's. Try the singular form, or a Strong's number like H2617.`
+        ? `Couldn't find “${word}” in the Bible's words. Check the spelling, or try a Strong's number like H2617.`
         : wroteLife
           ? undefined
           : "Couldn't write the reflection this time - tap Fill it in again, or write your own."),

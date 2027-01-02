@@ -9,17 +9,20 @@
  *        call covered (up to 30 days on) - it goes on each of those days.
  *        A new video tells members (their bell, and their phones).
  *   PATCH { day, read: boolean }          -> { day }   tick the day's reading done (or not)
+ *        Owner: ticking it also tells members the day's notes are ready
+ *        (once for each day) -> { day, told, devices }; see ./notices.ts
+ *   PATCH { day, tell: true }             -> the same for a day already ticked (owner only)
  *   PATCH { day, star: boolean }          -> { day }   star the day as a favourite (or not)
  *
  * Nothing is ever lost: each change first copies the old row into the
  * versions table. The owner's GET also says which days are held back from
  * the shared study until next year (study_settings "hold").
  */
-import { getDb } from "@/lib/analytics/store";
+import { getDb, type D1Db } from "@/lib/analytics/store";
 import { isDay, type StudyDay } from "@/lib/dashboard/notes";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getSettings } from "./members";
-import { addVideoNotice, pushToMembers } from "./notices";
+import { addNotesNotice, addVideoNotice, notesToldDays, pushToMembers, type NotesTold } from "./notices";
 import { andMine, mine, mineArgs, pre, preQ, type ScopeOf } from "./scope";
 import { parseYouTube } from "./youtube";
 
@@ -49,6 +52,24 @@ const nextDayOf = (d: string) => new Date(Date.parse(`${d}T12:00:00Z`) + 86_400_
 
 const unavailable = () => Response.json({ error: "Storage isn't available here." }, { status: 503 });
 
+// The owner's finished a day: members' bell, and phones with notifications on.
+async function tellNotes(db: D1Db, day: string): Promise<{ told: NotesTold; devices?: number }> {
+  const told = await addNotesNotice(db, day);
+  if (told !== "sent") return { told };
+  const job = pushToMembers(db, process.env.VAPID_PRIVATE_JWK).catch((e) => console.error("notes push:", e));
+  try {
+    const { ctx } = await getCloudflareContext({ async: true });
+    ctx.waitUntil(job);
+  } catch {
+    await job;
+  }
+  const devices = await db
+    .prepare("SELECT COUNT(*) AS n FROM member_reminders r JOIN members m ON m.id = r.member_id AND m.disabled_at IS NULL")
+    .first<{ n: number }>()
+    .catch(() => null);
+  return { told, devices: devices?.n ?? 0 };
+}
+
 export function daysApi(scopeOf: ScopeOf) {
   async function GET(req: Request) {
     const s = await scopeOf(req);
@@ -72,7 +93,11 @@ export function daysApi(scopeOf: ScopeOf) {
           ).results.map((r) => r.name.split(" ")[0])
         : [];
       return Response.json(
-        { days: results.map(toDay), ...(s.member ? {} : { hold, holdReaders }) },
+        {
+          days: results.map(toDay),
+          // told: the days members have been told are ready.
+          ...(s.member ? {} : { hold, holdReaders, told: await notesToldDays(db).catch(() => []) }),
+        },
         { headers: { "cache-control": "no-store" } },
       );
     } catch (e) {
@@ -188,7 +213,15 @@ export function daysApi(scopeOf: ScopeOf) {
     if (s instanceof Response) return s;
     const db = await getDb();
     if (!db) return unavailable();
-    const body = (await req.json().catch(() => ({}))) as { day?: unknown; read?: unknown; star?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { day?: unknown; read?: unknown; star?: unknown; tell?: unknown };
+    if (body.tell === true && !s.member && isDay(body.day)) {
+      try {
+        return Response.json({ day: { day: body.day }, ...(await tellNotes(db, body.day)) });
+      } catch (e) {
+        console.error("tell notes:", e);
+        return Response.json({ error: "Couldn't tell members - try again." }, { status: 500 });
+      }
+    }
     const field = typeof body.read === "boolean" ? "read_at" : typeof body.star === "boolean" ? "starred_at" : null;
     if (!isDay(body.day) || !field) {
       return Response.json({ error: "Which day?" }, { status: 400 });
@@ -207,7 +240,16 @@ export function daysApi(scopeOf: ScopeOf) {
         .prepare(`SELECT * FROM ${s.days} WHERE day = ?${andMine(s)}`)
         .bind(body.day, ...mineArgs(s))
         .first<Row>();
-      return row ? Response.json({ day: toDay(row) }) : Response.json({ error: "Couldn't save that." }, { status: 500 });
+      if (!row) return Response.json({ error: "Couldn't save that." }, { status: 500 });
+      // The day is saved either way; if telling members fails, the button's still there.
+      const told =
+        !s.member && field === "read_at" && on
+          ? await tellNotes(db, body.day).catch((e) => {
+              console.error("tell notes:", e);
+              return {};
+            })
+          : {};
+      return Response.json({ day: toDay(row), ...told });
     } catch (e) {
       console.error("days PATCH:", e);
       return Response.json({ error: "Couldn't save that." }, { status: 500 });

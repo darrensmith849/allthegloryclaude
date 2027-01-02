@@ -32,7 +32,7 @@ const PAGES = new Set([
   "/study/names",
 ]);
 const LIBRARY = [
-  ...["bible", "lex", "usage"].map((n) => `/study/library/v1/${n}.json`),
+  ...["bible", "lex", "usage", "modern", "line", "order"].map((n) => `/study/library/v1/${n}.json`),
   ..."abcdefghijklmnopqrstuvwyz".split("").map((l) => `/study/dict/${l}.json`),
 ];
 const isLibrary = (p) => LIBRARY.includes(p);

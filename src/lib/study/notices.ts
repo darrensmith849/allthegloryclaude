@@ -4,6 +4,10 @@
 // The push carries no message - the service worker asks
 // /api/study/notices?latest=2 what's new.
 
+import type { D1Db } from "@/lib/analytics/store";
+import { chapterLabel } from "@/lib/dashboard/notes";
+import { inHold } from "./hold";
+import { getSettings } from "./members";
 import { sendPush } from "./push";
 
 // Notes from Daniel posted with a change to the site itself. In the bell only
@@ -42,6 +46,56 @@ export async function addMessageNotice(db: D1Like, message: string, day: string)
     .prepare("INSERT INTO study_notices (id, kind, day, message, created_at) VALUES (?1, 'message', ?2, ?3, ?4)")
     .bind(crypto.randomUUID(), day, message, Date.now())
     .run();
+}
+
+// "Daniel's notes are ready" goes out once for each reading day, a year
+// apart at least - ticking, unticking and ticking again doesn't repeat it.
+const NOTES_AGAIN = 300 * 86_400_000;
+
+export type NotesTold =
+  | "sent"
+  | "already" // told about this day before
+  | "none" // nothing written there that members can read
+  | "private" // the day is kept out of the shared study
+  | "held" // kept until each member's own reading gets there
+  | "closed"; // his study isn't open to members
+
+/** Days whose notes members have been told about, this time round. */
+export async function notesToldDays(db: D1Db): Promise<{ day: string; at: number }[]> {
+  const { results } = await db
+    .prepare("SELECT day, MAX(created_at) AS at FROM study_notices WHERE kind = 'notes' AND created_at > ?1 GROUP BY day")
+    .bind(Date.now() - NOTES_AGAIN)
+    .all<{ day: string; at: number }>();
+  return results;
+}
+
+/** Daniel has finished a day: a notice for members (the phone alert is the caller's to send). */
+export async function addNotesNotice(db: D1Db, day: string): Promise<NotesTold> {
+  const settings = await getSettings(db);
+  if (settings.reading === "off") return "closed";
+  if (inHold(day, settings.hold)) return "held";
+  const info = await db.prepare("SELECT shared FROM study_days WHERE day = ?1").bind(day).first<{ shared: number }>();
+  if (info && !info.shared) return "private";
+  const { results: chapters } = await db
+    .prepare(
+      "SELECT book, chapter FROM study_notes WHERE day = ?1 AND deleted_at IS NULL AND private = 0 GROUP BY book, chapter ORDER BY book, chapter",
+    )
+    .bind(day)
+    .all<{ book: number | null; chapter: number | null }>();
+  if (!chapters.length) return "none";
+  // "Genesis 4, 5, 6"
+  const byBook = new Map<number, number[]>();
+  for (const c of chapters) if (c.book && c.chapter) byBook.set(c.book, [...(byBook.get(c.book) ?? []), c.chapter]);
+  const names = [...byBook].map(([book, list]) => [chapterLabel({ book, chapter: list[0], verse: null, verseEnd: null }), ...list.slice(1)].join(", "));
+  // The check and the save in one step, so two taps can't send it twice.
+  const made = (await db
+    .prepare(
+      "INSERT INTO study_notices (id, kind, day, message, created_at) SELECT ?1, 'notes', ?2, ?3, ?4 " +
+        "WHERE NOT EXISTS (SELECT 1 FROM study_notices WHERE kind = 'notes' AND day = ?2 AND created_at > ?5)",
+    )
+    .bind(crypto.randomUUID(), day, names.slice(0, 4).join("; "), Date.now(), Date.now() - NOTES_AGAIN)
+    .run()) as { meta?: { changes?: number } };
+  return made.meta?.changes === 0 ? "already" : "sent";
 }
 
 /** Tells every device with notifications on (members not paused). */

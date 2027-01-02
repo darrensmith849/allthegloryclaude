@@ -1,8 +1,8 @@
 "use client";
 
 // Members' bell, beside "The Study" at the top of the menu: lights up when
-// Daniel posts a video from a call (one call can cover several days) or a
-// note to everyone, and lists what's new - a video with a link to its day.
+// Daniel posts a video from a call (one call can cover several days),
+// finishes a day's notes, or writes a note to everyone, and lists what's new - a video with a link to its day.
 // Phones with notifications on get an alert too (src/lib/study/notices.ts).
 
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 
 type Notice =
   | { id: string; kind: "video"; day: string; from: number; to: number | null; title: string; at: number }
-  | { id: string; kind: "message"; text: string; at: number };
+  | { id: string; kind: "message"; text: string; at: number; title?: string; url?: string };
 
 function ago(at: number): string {
   const mins = Math.round((Date.now() - at) / 60_000);
@@ -129,7 +129,17 @@ export function NoticesBell() {
           {notices.length ? (
             <ul className="study-bell-list">
               {notices.map((n) =>
-                n.kind === "message" ? (
+                n.kind === "message" && n.url ? (
+                  <li key={n.id}>
+                    <Link href={n.url} className="study-bell-item" onClick={() => setOpen(false)}>
+                      <strong>{n.title ?? "A note from Daniel"}</strong>
+                      <span>
+                        {n.text.replace(/ Open your journal.*$/, "")} {ago(n.at)}
+                      </span>
+                      <em>Read them now →</em>
+                    </Link>
+                  </li>
+                ) : n.kind === "message" ? (
                   <li key={n.id}>
                     <div className="study-bell-item is-message">
                       <strong>A note from Daniel</strong>
