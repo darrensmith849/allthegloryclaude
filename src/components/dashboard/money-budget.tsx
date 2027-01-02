@@ -9,7 +9,7 @@
 
 import { useState } from "react";
 import type { DashboardState, MoneyBudget, MoneySaving, MoneyState } from "@/lib/dashboard/types";
-import { allCategories, budgetMonth, CASH_OUT, cashBalance, colourFor, currencySymbol, dollars, localDate, monthName, monthOf, REST, savedTotal, uid } from "@/lib/dashboard/money";
+import { allCategories, balance, budgetMonth, CASH_OUT, cashBalance, colourFor, currencySymbol, dollars, localDate, monthName, monthOf, REST, savedTotal, uid } from "@/lib/dashboard/money";
 
 type Update = (fn: (d: DashboardState) => void) => void;
 type Draft = { from: string; salary: string; lines: { id: string; name: string; amount: string; categories: string[]; allowance: boolean }[] };
@@ -355,32 +355,40 @@ export function BudgetCard({
     );
 
   // ── The month against the budget ──
+  // Spending the salary had no room for isn't a problem if he has the money
+  // (the balances already have it taken off) - so it's only red when he doesn't.
+  const inHand = balance(money) + cashBalance(money);
+  const covered = !done && inHand > Math.max(0, saved);
   const restRow = (
     <li key={REST}>
       <button type="button" className={`money-bar money-budget-row ${open === REST ? "is-on" : ""}`} onClick={() => setOpen(open === REST ? null : REST)} aria-expanded={open === REST}>
         <span className="money-bar-name">
           <i style={{ background: "rgb(var(--ok-rgb))" }} aria-hidden />
-          Not budgeted
+          Everything else
         </span>
-        <span className={`money-bar-amount money-budget-figure ${b.restOver > 0 ? "is-over" : ""}`}>{b.restOver > 0 ? `${dollars(b.restOver)} over` : `${dollars(b.restLeft)} left`}</span>
+        <span className={`money-bar-amount money-budget-figure ${b.restOver > 0 && !covered ? "is-over" : ""}`}>{b.restOver > 0 ? `${dollars(b.restOver)} extra` : `${dollars(b.restLeft)} left`}</span>
         <span className="money-bar-track" aria-hidden>
           <span
             style={{
               width: `${Math.min(100, b.unplanned > 0 ? ((b.outsideTotal + b.overTotal) / b.unplanned) * 100 : b.outsideTotal + b.overTotal > 0 ? 100 : 0)}%`,
-              background: b.restOver > 0 ? "rgb(var(--bad-rgb))" : "rgb(var(--ok-rgb))",
+              background: b.restOver > 0 && !covered ? "rgb(var(--bad-rgb))" : "rgb(var(--ok-rgb))",
             }}
           />
         </span>
         <span className="money-budget-left">
           {dollars(b.outsideTotal + b.overTotal)} of {dollars(b.unplanned)}
+          {b.restOver > 0 && covered && <> · covered by the money you have</>}
           {b.restSaved > 0 && <span className="money-budget-saved"> · saved {dollars(b.restSaved)}</span>}
         </span>
       </button>
       {open === REST && (
         <div className="money-budget-open">
           <p className="money-hint">
-            The salary no line has. {b.outside.length > 0 && <>Spending outside the budget - {b.outside.map((o) => `${o.category} ${dollars(o.amount)}`).join(", ")}. </>}
-            {b.overTotal > 0 && <>Going over lines took {dollars(b.overTotal)}. </>}
+            {b.unplanned > 0 ? `The ${dollars(b.unplanned)} of your salary that no budget line uses.` : "Your budget lines use all of your salary."}{" "}
+            {b.outside.length > 0 && <>Spent on things with no line: {b.outside.map((o) => `${o.category} ${dollars(o.amount)}`).join(", ")}. </>}
+            {b.overTotal > 0 && <>Going over other lines took {dollars(b.overTotal)}. </>}
+            {b.restOver > 0 && <>That&apos;s {dollars(b.restOver)} more than your salary had spare. </>}
+            {b.restOver > 0 && covered && <>It&apos;s already been taken off your balance, and you still have {dollars(inHand)} in your account and cash.</>}
           </p>
           <div className="money-form-actions">
             {b.restLeft > 0 && (
