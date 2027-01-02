@@ -44,6 +44,14 @@ const STEPS = [
     text: "Write what stands out in your private journal, then mark the day as read. It turns gold and the next day is ready.",
   },
 ];
+// The commentary book, in pictures (public/study/book).
+const BOOK = [
+  { title: "Read and watch", text: "Tap a minute, and the video plays that part of the call.", image: "phone-read", width: 440, height: 900, className: "w-[240px] h-auto self-start" },
+  { title: "Words and names", text: "See what they mean in the Hebrew, for each day.", image: "phone-names", width: 440, height: 900, className: "w-[240px] h-auto self-start" },
+  { title: "Yours to keep", text: "Download the book as a PDF, free.", image: "pages", width: 900, height: 720, className: "w-[112%] max-w-none h-auto self-start" },
+];
+const bookButton =
+  "mt-7 inline-block rounded-full bg-[#8a6a1f] px-9 py-4 text-[17px] font-semibold text-white hover:bg-[#6f5416] transition-colors";
 const GETS = [
   { title: "Your own journal", text: "Private notes for every day, kept for good." },
   { title: "Daniel's notes", text: "Read what Daniel saw in each day's reading." },
@@ -259,6 +267,60 @@ export default function TheStudyPage() {
               </a>
             </p>
           )}
+        </motion.div>
+      </section>
+
+      {/* ── The commentary book ───────────────────────────────── */}
+      <section id="commentary" className="w-full py-10 md:py-14 scroll-mt-24">
+        <motion.div
+          {...fade(0.15)}
+          className="mx-4 md:mx-auto max-w-5xl overflow-hidden rounded-[28px] text-[#241f18]"
+          style={{ background: "radial-gradient(ellipse 46% 44% at 26% 26%, rgba(226,190,110,0.5), rgba(226,190,110,0) 76%), linear-gradient(180deg, #fdf9f0, #f4e9d2)" }}
+        >
+          <div className="grid items-center md:grid-cols-[1fr_1.1fr] gap-2 px-6 md:px-12 pt-6 md:pt-8">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/study/book/book.webp" alt={`The book: The Study, a commentary through the Bible, by ${author} with Reggie`} width={760} height={960} loading="lazy" className="mx-auto w-[78%] max-w-[380px] h-auto" />
+            <div className="pb-8 md:pb-0 text-center md:text-left">
+              <h2 className="font-display text-4xl md:text-[54px] leading-[1.06] text-[#1e1813]">
+                Our Bible commentary <em className="text-[#8a6a1f]">is here.</em>
+              </h2>
+              <p className="mt-5 text-base md:text-lg leading-relaxed text-[#4a4236]">
+                {author} and Reggie&apos;s notes and calls, written up as a book. It goes through the whole Bible in the order it
+                happened, with a chapter for each day. The first chapters are ready, and it&apos;s free to read.
+              </p>
+              {me?.member ? (
+                <a href="/study/commentary" className={bookButton}>
+                  Open the book
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Joined or logged in from here: straight to the book.
+                    window.history.replaceState(null, "", "/the-study?next=%2Fstudy%2Fcommentary");
+                    open("join");
+                  }}
+                  className={bookButton}
+                >
+                  Read it free
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="mt-6 md:mt-2 grid gap-4 md:gap-5 md:grid-cols-3 px-5 md:px-12 pb-6 md:pb-12">
+            {BOOK.map((b) => (
+              <figure key={b.title} className="flex flex-col overflow-hidden rounded-[20px] bg-[#fffdf8] border border-[#e6d9bd]">
+                <figcaption className="px-6 pt-6 pb-5">
+                  <h3 className="font-display text-2xl text-[#1e1813]">{b.title}</h3>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-[#5b5142]">{b.text}</p>
+                </figcaption>
+                <div className="mt-auto h-[270px] overflow-hidden flex justify-center bg-[radial-gradient(ellipse_at_50%_60%,#f3e2b8,#fffdf8_72%)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/study/book/${b.image}.webp`} alt="" width={b.width} height={b.height} loading="lazy" className={b.className} />
+                </div>
+              </figure>
+            ))}
+          </div>
         </motion.div>
       </section>
 
