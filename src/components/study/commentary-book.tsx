@@ -9,19 +9,27 @@
 // /api/commentary - or, until then, his notes for the day in Bible order
 // under their verses, straight from the journal. So whatever he adds to his
 // notes is in the book at once; on a written chapter, notes added since are
-// shown to him as new.
+// shown to him as new. The words he studied and the names he saved on a day
+// come at the end of its chapter, with what they mean.
+//
+// The book starts at Day 1, January 2027: what he wrote before then (the last
+// months of the plan, in 2026) stays in Study Notes only.
 //
 // In a written chapter's text: "## " and "### " headings, "> " Scripture,
 // "| a | b |" tables, "1. " and "- " lists, **bold**, *italic*, and where each
 // part came from: {n 4:6} a note (only he sees these), {v 4:15} the minute in
 // that day's video.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { NoteText } from "@/components/dashboard/note-text";
+import type { BibleWord } from "@/lib/dashboard/types";
+import { useInBibleOrder } from "@/lib/study/name-order";
+import type { SavedName } from "@/lib/study/names-api";
 import { chapterLabel, formatPassage, passageOf, planDay, type StudyDay, type StudyNote } from "@/lib/dashboard/notes";
 import { verseText } from "@/lib/study/library";
 import { HUMAN_NOTE } from "@/lib/study/plan";
 import { parseYouTube } from "@/lib/study/youtube";
+import { DayVideo } from "./day-video";
 
 interface Chapter {
   day: string;
@@ -41,7 +49,16 @@ interface Entry {
   video: string | null; // its YouTube id
   written?: Chapter;
   fresh: StudyNote[]; // notes added or changed since it was written
+  words: BibleWord[];
+  names: SavedName[];
 }
+
+// Written in 2026, on the days from 24 September on.
+const BOOK_STARTS = Date.parse("2027-01-01T00:00:00+02:00");
+const before = (day: string, at: number) => day.slice(5) >= "09-24" && at < BOOK_STARTS;
+
+// A verse that starts mid-sentence, or a word saved in small letters.
+const capital = (s: string) => s.replace(/^([^\p{L}]*)(\p{Ll})/u, (_, a: string, b: string) => a + b.toUpperCase());
 
 const json = async <T,>(url: string): Promise<T> => {
   const r = await fetch(url, { cache: "no-store" });
@@ -66,8 +83,12 @@ function readingOf(notes: StudyNote[]): string {
     .join("; ");
 }
 
+// Tapping a minute plays it in the video at the top of the chapter.
+const PlayAt = createContext<(at: number) => void>(() => {});
+
 // ── A written chapter's text ─────────────────────────────────────
 function Inline({ text, video }: { text: string; video: string | null }) {
+  const playAt = useContext(PlayAt);
   return (
     <>
       {text.split(/(\{[nv][^}]*\}|\*\*[^*]+\*\*|\*[^*]+\*)/).map((p, i) => {
@@ -81,7 +102,11 @@ function Inline({ text, video }: { text: string; video: string | null }) {
                 .filter((t) => /^[\d:]+$/.test(t))
                 .map((t) =>
                   video ? (
-                    <a key={t} className="book-call" href={`https://youtu.be/${video}?t=${seconds(t)}`} target="_blank" rel="noreferrer" title={`Watch this part of the call (${t})`}>
+                    <a key={t} className="book-call" href={`https://youtu.be/${video}?t=${seconds(t)}`} target="_blank" rel="noreferrer" title={`Play this part of the call (${t})`} onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab, on YouTube
+                      e.preventDefault();
+                      playAt(seconds(t));
+                    }}>
                       ▶ {t}
                     </a>
                   ) : null,
@@ -105,7 +130,7 @@ function Inline({ text, video }: { text: string; video: string | null }) {
 function Written({ text, video }: { text: string; video: string | null }) {
   return (
     <>
-      {text.split(/\n{2,}/).map((block, i) => {
+      {text.split(/\n{2,}/).filter((x) => x.trim()).map((block, i) => {
         const b = block.trim();
         const line = (s: string) => <Inline text={s} video={video} />;
         if (b.startsWith("### ")) return <h4 key={i}>{line(b.slice(4))}</h4>;
@@ -115,7 +140,7 @@ function Written({ text, video }: { text: string; video: string | null }) {
           const ref = q.match(/\*([^*]+)\*\s*$/);
           return (
             <blockquote key={i}>
-              {line(ref ? q.slice(0, ref.index).trim() : q)}
+              {line(capital(ref ? q.slice(0, ref.index).trim() : q))}
               {ref && <cite>{ref[1]}</cite>}
             </blockquote>
           );
@@ -193,7 +218,7 @@ function FromNotes({ notes }: { notes: StudyNote[] }) {
             {g.ref &&
               (verses[g.key] ? (
                 <blockquote>
-                  {verses[g.key]}
+                  {capital(verses[g.key])}
                   <cite>{g.ref}</cite>
                 </blockquote>
               ) : (
@@ -207,6 +232,47 @@ function FromNotes({ notes }: { notes: StudyNote[] }) {
           </div>
         );
       })}
+    </>
+  );
+}
+
+// ── The words and names he saved on the day ──────────────────────
+function WordsAndNames({ words, names }: { words: BibleWord[]; names: SavedName[] }) {
+  const ordered = useInBibleOrder(names);
+  return (
+    <>
+      {words.length > 0 && (
+        <>
+          <h3>Words</h3>
+          <dl className="book-words">
+            {words.map((w) => (
+              <div key={w.id}>
+                <dt>
+                  {capital(w.word)}
+                  <span>{[w.original, w.translit, w.reference].filter(Boolean).join(" · ")}</span>
+                </dt>
+                <dd>
+                  {w.originalMeaning || w.englishMeaning}
+                  {w.comment && <p>{w.comment}</p>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      {ordered.length > 0 && (
+        <>
+          <h3>Names and What They Mean</h3>
+          <dl className="book-names">
+            {ordered.map((n) => (
+              <div key={n.id}>
+                <dt>{n.name}</dt>
+                <dd>{n.meaning ? capital(n.meaning) : "Not certain"}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
     </>
   );
 }
@@ -241,8 +307,10 @@ function Scan({ url }: { url: string }) {
       live = false;
     };
   }, [url]);
-  return svg ? <span className="book-scan" role="img" aria-label="Scan to watch the call" dangerouslySetInnerHTML={{ __html: svg }} /> : null;
+  return svg ? <span className="book-scan book-paper" role="img" aria-label="Scan to watch the call" dangerouslySetInnerHTML={{ __html: svg }} /> : null;
 }
+
+const TAKE = /^(?=## Take this with you)/im;
 
 const stateOf = (e: Entry) =>
   e.written
@@ -260,26 +328,34 @@ export function CommentaryBook() {
   const [edit, setEdit] = useState<{ day: string; title: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [say, setSay] = useState("");
+  const [jump, setJump] = useState<{ at: number; n: number } | null>(null);
+  const playAt = useCallback((sec: number) => setJump((j) => ({ at: sec, n: (j?.n ?? 0) + 1 })), []);
+  const [turn, setTurn] = useState<"next" | "back">("next");
   const top = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
-      const [n, d, c] = await Promise.all([
+      const [n, d, c, w, m] = await Promise.all([
         json<{ notes?: StudyNote[] }>("/api/study-notes"),
         json<{ days?: StudyDay[] }>("/api/study-days"),
         json<{ chapters?: Chapter[] }>("/api/commentary"),
+        json<{ words?: BibleWord[] }>("/api/words").catch(() => ({ words: [] })),
+        json<{ names?: SavedName[] }>("/api/study-names").catch(() => ({ names: [] })),
       ]);
       const days = new Map((d.days ?? []).map((x) => [x.day, x]));
       const written = new Map((c.chapters ?? []).map((x) => [x.day, x]));
       const byDay = new Map<string, StudyNote[]>();
       // His private notes never go in the book.
-      for (const x of n.notes ?? []) if (x.day && !x.deletedAt && !x.private) byDay.set(x.day, [...(byDay.get(x.day) ?? []), x]);
-      for (const day of written.keys()) if (!byDay.has(day)) byDay.set(day, []);
+      for (const x of n.notes ?? []) if (x.day && !x.deletedAt && !x.private && !before(x.day, x.createdAt)) byDay.set(x.day, [...(byDay.get(x.day) ?? []), x]);
+      const words = (w.words ?? []).filter((x) => x.day && !x.deletedAt && !before(x.day, Date.parse(x.createdAt)));
+      const names = (m.names ?? []).filter((x) => !x.deletedAt && !before(x.day, x.createdAt));
+      for (const day of [...written.keys(), ...words.map((x) => x.day!), ...names.map((x) => x.day)]) if (!byDay.has(day)) byDay.set(day, []);
       setEntries(
         [...byDay]
           .map(([day, list]): Entry => {
             const w = written.get(day);
-            const notes = [...list].sort(
+            // The same note saved twice is printed once.
+            const notes = [...new Map(list.map((x) => [`${x.book} ${x.chapter} ${x.verse} ${x.text.trim()}`, x])).values()].sort(
               (a, b) =>
                 (a.book ?? 0) - (b.book ?? 0) || (a.chapter ?? 0) - (b.chapter ?? 0) || (a.verse ?? 0) - (b.verse ?? 0) || (a.position ?? a.seq) - (b.position ?? b.seq),
             );
@@ -292,6 +368,8 @@ export function CommentaryBook() {
               video: parseYouTube(days.get(day)?.video)?.id ?? null,
               written: w,
               fresh: w ? notes.filter((x) => x.updatedAt > w.wovenAt) : [],
+              words: words.filter((x) => x.day === day),
+              names: names.filter((x) => x.day === day),
             };
           })
           .sort((a, b) => a.n - b.n),
@@ -307,15 +385,52 @@ export function CommentaryBook() {
   const go = useCallback(
     (p: number) => {
       const next = Math.max(0, Math.min(pages - 1, p));
+      if (next === at) return;
+      setTurn(next > at ? "next" : "back");
       setAt(next);
+      setJump(null);
       setEdit(null);
       setSay("");
       const e = entries?.[next - 3];
       window.history.replaceState(null, "", e ? `#day-${e.n}` : window.location.pathname);
-      window.setTimeout(() => top.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+      window.setTimeout(() => top.current?.scrollIntoView({ behavior: "instant", block: "start" }), 0);
     },
-    [pages, entries],
+    [pages, entries, at],
   );
+
+  // Turn the page with the arrow keys, or a swipe - not while he's writing.
+  const editingNow = Boolean(edit);
+  useEffect(() => {
+    if (editingNow) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.defaultPrevented) return;
+      if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      e.preventDefault();
+      go(e.key === "ArrowRight" ? at + 1 : at - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go, at, editingNow]);
+  const from = useRef<{ x: number; y: number; t: number } | null>(null);
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => {
+      const t = e.touches[0];
+      // The very edge is the phone's own "go back".
+      const edge = t.clientX < 24 || t.clientX > window.innerWidth - 24;
+      from.current = e.touches.length === 1 && !editingNow && !edge ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const s = from.current;
+      from.current = null;
+      if (!s || window.getSelection()?.toString()) return;
+      const dx = e.changedTouches[0].clientX - s.x;
+      const dy = e.changedTouches[0].clientY - s.y;
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - s.t > 800) return;
+      go(dx < 0 ? at + 1 : at - 1);
+    },
+  };
+
   // #day-2 opens that chapter, once - a refresh stays where he was.
   const opened = useRef(false);
   useEffect(() => {
@@ -349,7 +464,16 @@ export function CommentaryBook() {
   const ready = entries.filter((e) => e.written?.approvedAt).length;
 
   return (
-    <div className="book" ref={top}>
+    <div className="book" ref={top} data-turn={turn} {...swipe}>
+      <PlayAt.Provider value={playAt}>
+      <div className="book-sides no-print">
+        <button type="button" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Turn back a page" title="Back (or press ←)">
+          ‹
+        </button>
+        <button type="button" onClick={() => go(at + 1)} disabled={at >= pages - 1} aria-label="Turn to the next page" title="Next (or press →)">
+          ›
+        </button>
+      </div>
       <div className="book-bar no-print">
         <button type="button" className="dash-btn dash-btn-ghost" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Page before">
           ‹
@@ -376,19 +500,20 @@ export function CommentaryBook() {
           <img src="/media/dove-light.webp" alt="" width={229} height={275} />
           <div className="book-cover-brand">All The Glory</div>
           <h1>The Study</h1>
-          <p className="book-cover-sub">A commentary through the Bible, in the order it happened</p>
-          <p className="book-cover-by">Daniel Jenkins, with Reggie</p>
+          <p className="book-cover-sub">A Commentary Through the Bible, in the Order It Happened</p>
+          <p className="book-cover-by">Daniel with Reggie</p>
+          <p className="book-swipe no-print">Swipe to turn the page</p>
         </div>
       </section>
 
       {/* ── Before you read ── */}
       <section className={`${shown(1)} book-before`} aria-label="Before you read">
-        <h2>Before you read</h2>
+        <h2>Before You Read</h2>
         {HUMAN_NOTE.split(/(?<=\.) (?=We're still)/).map((p) => (
           <p key={p}>{p}</p>
         ))}
         <p className="book-before-how">
-          Each chapter is one day&apos;s reading. Where you see <span className="book-call">▶ 4:15</span>, that part comes from our call, and it opens the video at that minute. In a printed copy, scan the code at the start of the chapter.
+          Each chapter is one day&apos;s reading. Where you see <span className="book-call">▶ 4:15</span>, that part comes from our call. Tap it and the video at the top of the chapter plays from that minute. In a printed copy, scan the code to watch.
         </p>
       </section>
 
@@ -429,13 +554,15 @@ export function CommentaryBook() {
                 </div>
                 <h2>{e.title || e.reading || `Day ${e.n}`}</h2>
                 {e.video && (
-                  <a className="book-watch" href={`https://youtu.be/${e.video}`} target="_blank" rel="noreferrer">
-                    ▶ Watch the call
+                  <a className="book-watch book-paper" href={`https://youtu.be/${e.video}`} target="_blank" rel="noreferrer">
+                    ▶ Watch the Call
                   </a>
                 )}
               </div>
               {e.video && <Scan url={`https://youtu.be/${e.video}`} />}
             </header>
+
+            {open && e.video && <DayVideo url={`https://youtu.be/${e.video}`} label="Watch Daniel and Reggie's call" jump={jump} />}
 
             {open && (
               <div className="book-owner no-print">
@@ -500,7 +627,12 @@ export function CommentaryBook() {
                 </div>
               </form>
             ) : (
-              <div className="book-text">{e.written ? <Written text={e.written.body} video={e.video} /> : <FromNotes notes={e.notes} />}</div>
+              <div className="book-text">
+                {/* The words and names go before "Take This with You". */}
+                {e.written ? <Written text={e.written.body.split(TAKE)[0]} video={e.video} /> : <FromNotes notes={e.notes} />}
+                <WordsAndNames words={e.words} names={e.names} />
+                {e.written && <Written text={e.written.body.split(TAKE).slice(1).join("")} video={e.video} />}
+              </div>
             )}
 
             {open && !editing && (
@@ -508,6 +640,11 @@ export function CommentaryBook() {
                 <button type="button" onClick={() => go(at - 1)}>
                   ‹ {i ? `Day ${entries[i - 1].n}` : "Contents"}
                 </button>
+                {i > 0 && (
+                  <button type="button" onClick={() => go(2)}>
+                    Contents
+                  </button>
+                )}
                 {i < entries.length - 1 && (
                   <button type="button" onClick={() => go(at + 1)}>
                     Day {entries[i + 1].n} ›
@@ -520,6 +657,7 @@ export function CommentaryBook() {
       })}
 
       <p className="book-credit">Scripture from the Berean Standard Bible (public domain).</p>
+      </PlayAt.Provider>
     </div>
   );
 }

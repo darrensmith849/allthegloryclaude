@@ -3849,7 +3849,35 @@ a.study-weekly:hover { border-color: var(--colour-amber); }
    its own light colours, like paper. */
 .study-human { margin-top: 12px; max-width: 58ch; font-size: 13.5px; line-height: 1.55; color: var(--colour-ink-quiet); }
 .study-hero .study-human { margin-inline: auto; }
-.book { max-width: 820px; margin: 0 auto; scroll-margin-top: 16px; }
+.book { position: relative; max-width: 820px; margin: 0 auto; scroll-margin-top: 16px; font-variant-numeric: lining-nums; }
+/* A sideways swipe turns the page - not the browser's own "back". */
+.book { touch-action: pan-y pinch-zoom; }
+.book-sides { display: none; }
+@media (min-width: 900px) {
+  .book { max-width: min(820px, 100% - 128px); }
+  .book-sides { position: sticky; top: 46vh; z-index: 2; display: block; height: 0; }
+  .book-sides button { position: absolute; top: 0; width: 46px; height: 64px; border: 1px solid var(--line-soft); border-radius: 14px; font-size: 26px; line-height: 1; color: var(--colour-amber); cursor: pointer; transition: background 0.15s; }
+  .book-sides button:first-child { left: -60px; }
+  .book-sides button:last-child { right: -60px; }
+  .book-sides button:hover { background: rgb(var(--gold-rgb) / 0.14); }
+  .book-sides button:disabled { opacity: 0.3; cursor: default; }
+}
+.book-page { animation: book-next 0.28s ease-out; }
+.book[data-turn="back"] .book-page { animation-name: book-back; }
+@keyframes book-next { from { opacity: 0; transform: translateX(26px); } }
+@keyframes book-back { from { opacity: 0; transform: translateX(-26px); } }
+@media (prefers-reduced-motion: reduce) { .book .book-page { animation: none; } }
+.book-swipe { display: none; }
+@media (pointer: coarse) { .book-swipe { display: block; margin-top: 30px; font-family: var(--font-sans), system-ui, sans-serif; font-size: 13px; color: #7a6c58; } }
+.book-words, .book-names { margin-top: 10px; }
+.book-words > div { padding: 14px 0; border-bottom: 1px solid #ebdfc5; }
+.book-words dt { font-size: 19px; font-weight: 600; color: #5e4711; }
+.book-words dt span { display: inline-block; margin-left: 10px; font-size: 15px; font-weight: 400; color: #7a6c58; }
+.book-words dd { margin: 4px 0 0; font-size: 16.5px; line-height: 1.6; }
+.book-words dd p { margin-top: 6px; font-style: italic; }
+.book-names > div { display: flex; gap: 16px; padding: 9px 0; border-bottom: 1px solid #ebdfc5; font-size: 16.5px; line-height: 1.5; }
+.book-names dt { flex: none; width: 130px; font-weight: 600; color: #5e4711; }
+.book-names dd { margin: 0; }
 .book-bar { display: flex; align-items: center; gap: 8px; }
 .book-private { margin: 10px 0 14px; }
 .book-page { padding: 56px 64px 60px; border-radius: 20px; border: 1px solid #e6d9bd; background: #fdfaf3; color: #2a231c; font-family: var(--font-read), Georgia, serif; box-shadow: 0 18px 44px -26px rgb(90 66 20 / 0.45); }
@@ -3882,6 +3910,14 @@ a.study-weekly:hover { border-color: var(--colour-amber); }
 .book-watch { display: inline-block; margin-top: 12px; font-family: var(--font-sans), system-ui, sans-serif; font-size: 14.5px; font-weight: 600; color: #8a6a1f; }
 .book-scan { flex: none; width: 84px; height: 84px; color: #1e1813; }
 .book-scan svg { display: block; width: 100%; height: 100%; }
+.book-page > .day-video { margin: 22px 0 6px; font-family: var(--font-sans), system-ui, sans-serif; }
+/* Playing: it stays in view while the chapter scrolls, small enough to read beneath. */
+.book-page > .day-video:has(.day-video-frame) { position: sticky; top: 0; z-index: 3; margin-inline: -10px; padding: 10px; border-radius: 0 0 16px 16px; background: #fdfaf3; }
+.book-page > .day-video .day-video-frame { max-width: 68vh; margin-inline: auto; }
+.book-page > .day-video:has(.day-video-frame) .day-video-links { display: none; }
+.book-page > .day-video .day-video-link { color: #8a6a1f; }
+.book-page > .day-video .day-video-subscribe { border-color: #dfcda4; background: #fffdf8; color: #3f362b; }
+@media screen { .book-paper { display: none !important; } }
 .book-text { font-size: 18px; line-height: 1.7; }
 .book-text > p:first-child { margin-top: 26px; font-size: 20px; }
 .book-text p, .book-text ol, .book-text ul, .book-note { margin-top: 15px; }
@@ -3919,10 +3955,20 @@ a.book-call:hover { background: #ecd9ab; }
 .book-credit { margin-top: 14px; text-align: center; font-size: 12.5px; color: var(--colour-ink-quiet); }
 @media (max-width: 640px) {
   .book-page { padding: 30px 20px 36px; border-radius: 16px; }
+  .book { overflow-x: clip; }
+  .book-bar .dash-btn { min-height: 44px; min-width: 44px; }
+  .book-text { font-size: 17.5px; line-height: 1.68; }
+  .book-text > p:first-child { font-size: 18.5px; }
+  .book-text h3 { margin-top: 36px; font-size: 24px; }
+  .book-text blockquote { padding-left: 15px; }
+  .book-names dt { width: 104px; }
+  .book-words dt span { display: block; margin: 2px 0 0; }
+  a.book-call { padding: 5px 9px; }
+  .book-next button { min-height: 44px; }
+  .book-owner-row .dash-btn { flex: 1 1 auto; min-height: 44px; }
   .book-cover { min-height: 72vh; padding: 14px; }
   .book-cover-in img { width: 150px; }
   .book-page h2 { font-size: 28px; }
-  .book-scan { display: none; }
   .book-before p { font-size: 19px; }
   .book-contents button { gap: 10px; }
   .book-contents-n { width: 52px; }
@@ -3938,11 +3984,14 @@ a.book-call:hover { background: #ecd9ab; }
   .book-text h3, .book-text h4, .book-chapter-head { break-after: avoid; }
   .book-text blockquote, .book-text table, .book-text li { break-inside: avoid; }
   .book-src { display: none; }
+  .book-page { animation: none !important; }
+  .book-words dd, .book-names > div { font-size: 10.5pt; }
+  .book-words > div, .book-names > div { break-inside: avoid; padding: 6px 0; }
   .book-contents button { padding: 7px 0; }
   .book-contents-t { font-size: 12pt; }
   .book-contents-t em { font-size: 10pt; }
   .book-contents li { break-inside: avoid; }
-  .book-scan { display: block; }
+  .book-page > .day-video { display: none; }
   a.book-call { background: none; padding: 0; }
   .book-private, .book-owner, .book-edit, .book-next { display: none; }
 }

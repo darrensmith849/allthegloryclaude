@@ -26,11 +26,13 @@ export function DayVideo({
   label = "Watch the session",
   links = true,
   resumeKey,
+  jump,
 }: {
   url: string | null | undefined;
   label?: string;
   links?: boolean; // false: no "Subscribe" / "Open in YouTube" row (e.g. someone else's sermon)
   resumeKey?: string; // remember the place in the video under this name (this device)
+  jump?: { at: number; n: number } | null; // play from this second; n goes up with each tap (the commentary book)
 }) {
   const v = parseYouTube(url);
   const storeKey = resumeKey && v ? `atg:video-pos:${resumeKey}:${v.id}` : null;
@@ -140,8 +142,29 @@ export function DayVideo({
   }, [v, load]);
 
   // Ask the loaded player to play (a few times: it may still be starting up).
-  const command = (func: string) =>
-    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), PLAYER_ORIGIN);
+  const command = (func: string, args: unknown[] = []) =>
+    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), PLAYER_ORIGIN);
+  const startAt = useRef<number | null>(null);
+  const jumpTo = (at: number, times: number[]) => {
+    for (const ms of times)
+      window.setTimeout(() => {
+        command("seekTo", [at, true]);
+        command("playVideo");
+      }, ms);
+  };
+  // A minute tapped in the text.
+  useEffect(() => {
+    if (!jump || !v) return;
+    if (!load) {
+      setResumeAt(jump.at);
+      setAutoplay(true);
+      setLoad(true);
+    } else if (ready) jumpTo(jump.at, playing ? [0] : [0, 400, 1200]);
+    else startAt.current = jump.at;
+    setPlaying(true);
+    // Only a new tap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jump?.n]);
   const startIt = () => {
     for (const ms of [0, 400, 1200]) window.setTimeout(() => command("playVideo"), ms);
   };
@@ -173,6 +196,10 @@ export function DayVideo({
             allowFullScreen
             onLoad={() => {
               setReady(true);
+              if (startAt.current !== null) {
+                jumpTo(startAt.current, [0, 400, 1200]);
+                startAt.current = null;
+              }
               if (wantPlay.current) {
                 wantPlay.current = false;
                 startIt();
