@@ -15,6 +15,7 @@ import { OfflineKit } from "./offline-kit";
 import { ThemeSwitch } from "./theme-toggle";
 import type { Member, StudySettings } from "@/lib/study/members";
 import { HashScroll } from "./hash-scroll";
+import { BookPrompt } from "./book-prompt";
 import { NoticesBell } from "./notices-bell";
 
 export type MeMember = Member & { emailUpdates?: boolean };
@@ -134,6 +135,7 @@ export function StudyShell({ children }: { children: React.ReactNode }) {
     ? [
         { href: "/study", label: "Today", glyph: "✦" },
         { href: "/study/journal", label: "My journal", glyph: "✎" },
+        { href: "/study/commentary", label: "Commentary", glyph: "❦" },
         { href: "/study/words", label: "All words", glyph: "α" },
         { href: "/study/names", label: "Names of God", glyph: "א" },
         { href: "/study/prayers", label: "Prayer list", glyph: "♡" },
@@ -218,6 +220,7 @@ export function StudyShell({ children }: { children: React.ReactNode }) {
         {client ? <StudyClientProvider value={client}>{body}</StudyClientProvider> : body}
         <StudyFooter />
       </main>
+      {client && readable && <BookPrompt />}
       {client && <OfflineKit app="study" client={client} />}
     </div>
   );
@@ -231,6 +234,7 @@ const PAGE: Record<string, { name: string; parent: string }> = {
   "/study/read": { name: "Daniel's study", parent: "/study" },
   "/study/account": { name: "Account", parent: "/study" },
   "/study/community": { name: "Community", parent: "/study" },
+  "/study/commentary": { name: "Commentary", parent: "/study" },
   "/study/words": { name: "All words", parent: "/study/journal" },
   "/study/names": { name: "Names of God", parent: "/study" },
   "/study/shared": { name: "Shared notes", parent: "/study" },

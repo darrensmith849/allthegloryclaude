@@ -2,11 +2,14 @@
  * The commentary book's written chapters, one for each reading day - Daniel's
  * notes and his call with Reggie woven together. Days without one are shown
  * from his notes as they stand (src/components/study/commentary-book.tsx).
- * Owner only (admin session; also in the middleware).
+ * Members read the approved ones (/api/study/read?book=1). Owner only (admin
+ * session; also in the middleware).
  *
  *   GET                                         -> { chapters }
  *   PUT { day, title?, body?, checks?, approved?, woven? } -> { chapter }
  *       woven: freshly written from the notes - notes changed after this show as new
+ *
+ *   POST { tell: "book" | day }                 -> { told, devices }  members' bell and phones, once for each
  *
  * Nothing is lost: each change first copies the old chapter into
  * commentary_versions. The chapters live only in the database, never in the code.
@@ -14,7 +17,9 @@
 import { getDb, type D1Db } from "@/lib/analytics/store";
 import { isSignedIn } from "@/lib/admin-auth";
 import { isDay } from "@/lib/dashboard/notes";
-import { ownerYear } from "@/lib/study/year";
+import { addBookNotice, alertPhones } from "@/lib/study/notices";
+import { localNow } from "@/lib/study/push";
+import { ownerYear, storedDay } from "@/lib/study/year";
 
 export const dynamic = "force-dynamic";
 
@@ -111,9 +116,30 @@ async function put(req: Request) {
   }
 }
 
+async function post(req: Request) {
+  const b = (await req.json().catch(() => ({}))) as { tell?: unknown };
+  const which = b.tell === "book" ? "book" : isDay(b.tell) ? storedDay(b.tell) : null;
+  if (!which) return Response.json({ error: "Tell them about what?" }, { status: 400 });
+  try {
+    const db = await open();
+    if (db instanceof Response) return db;
+    const c = await db
+      .prepare("SELECT title FROM commentary_chapters WHERE approved_at IS NOT NULL AND (?1 = 'book' OR day = ?1) LIMIT 1")
+      .bind(which)
+      .first<{ title: string }>();
+    if (!c) return Response.json({ error: "Approve it first, so members can read it." }, { status: 400 });
+    const told = await addBookNotice(db, which, c.title, localNow("Africa/Johannesburg").day);
+    return Response.json({ told, devices: told ? await alertPhones(db) : 0 }, { headers: noStore });
+  } catch (e) {
+    console.error("commentary POST:", e);
+    return Response.json({ error: "Couldn't tell them." }, { status: 500 });
+  }
+}
+
 // The login is checked first: ownerYear hands on a request without its cookies.
 const mine = (handler: (req: Request) => Promise<Response>) => async (req: Request) =>
   (await isSignedIn(req.headers.get("cookie"))) ? ownerYear(handler)(req) : Response.json({ error: "Please log in to the dashboard." }, { status: 401 });
 
 export const GET = mine(get);
 export const PUT = mine(put);
+export const POST = mine(post);

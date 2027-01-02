@@ -112,6 +112,18 @@ export async function addWeeklyNotice(db: D1Db, id: string, day: string): Promis
   return made.meta?.changes !== 0;
 }
 
+/** The commentary book is out, or a new chapter of it: one notice for each ("book", or the chapter's day, in `video`). */
+export async function addBookNotice(db: D1Db, which: string, title: string, day: string): Promise<boolean> {
+  const made = (await db
+    .prepare(
+      "INSERT INTO study_notices (id, kind, day, video, message, created_at) SELECT ?1, 'book', ?2, ?3, ?4, ?5 " +
+        "WHERE NOT EXISTS (SELECT 1 FROM study_notices WHERE kind = 'book' AND video = ?3)",
+    )
+    .bind(crypto.randomUUID(), day, which, title, Date.now())
+    .run()) as { meta?: { changes?: number } };
+  return made.meta?.changes !== 0;
+}
+
 /** Sends the phone alerts without keeping the page waiting; says how many devices have them on. */
 export async function alertPhones(db: D1Db): Promise<number> {
   const job = pushToMembers(db, process.env.VAPID_PRIVATE_JWK).catch((e) => console.error("notice push:", e));

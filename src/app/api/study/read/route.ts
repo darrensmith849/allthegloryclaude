@@ -6,6 +6,7 @@
  *   GET ?only=contents -> { study, contents, videos }
  *     videos: every shared day's session video (YouTube) - shown on its date
  *     even with no notes yet, and even while the day's notes are held back
+ *   GET ?book=1 -> { chapters }   the commentary book: the chapters he has approved
  *   GET ?search=grace | ?search=Matt 4 -> { study, results } (shared notes that match)
  *
  * Who may read is the owner's switch (study_settings.reading): nobody yet
@@ -22,6 +23,7 @@ import { getDb } from "@/lib/analytics/store";
 import { isSignedIn } from "@/lib/admin-auth";
 import { chapterLabel, isDay, matchesNote, passageOf, verseOrder } from "@/lib/dashboard/notes";
 import type { BibleWord } from "@/lib/dashboard/types";
+import { sharedBook } from "@/lib/study/book-share";
 import { hiddenByHold, inHold } from "@/lib/study/hold";
 import { memberReach } from "@/lib/study/progress";
 import { getMember, getSettings } from "@/lib/study/members";
@@ -59,6 +61,14 @@ export async function GET(req: Request) {
     }
     if (settings.reading === "members" && !(await getMember(req, db))) {
       return Response.json({ error: "Log in to read the study.", login: true, study }, { status: 401, headers: noStore });
+    }
+  }
+  if (url.searchParams.get("book")) {
+    try {
+      return Response.json({ chapters: await sharedBook(db) }, { headers: noStore });
+    } catch (e) {
+      console.error("study book:", e);
+      return Response.json({ error: "Couldn't open the book." }, { status: 500 });
     }
   }
   const preview = owner && url.searchParams.get("preview") === "1";

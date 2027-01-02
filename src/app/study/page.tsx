@@ -15,6 +15,7 @@ import { bibleAppDay, bookDate, HUMAN_NOTE, inPlan, nextPage, PLAN, PRIVATE_NOTE
 import { IosInstallGuide } from "@/components/study/ios-install-guide";
 import { WhyNiv } from "@/components/study/why-niv";
 import { MemoryVerse } from "@/components/study/memory-verse";
+import { BookCard } from "@/components/study/book-prompt";
 import { AppCard } from "@/components/study/app-card";
 import { FoldToggle, useFolded } from "@/components/study/fold-toggle";
 import { useStudyClient } from "@/lib/study/client";
@@ -255,6 +256,8 @@ export default function StudyHome() {
           </div>
         )}
       </section>
+
+      {readable && me.member && <BookCard />}
 
       {/* ── How it works: the first thing to read, always open - four short boxes ── */}
       {me.member && (

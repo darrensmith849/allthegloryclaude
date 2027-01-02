@@ -1,5 +1,8 @@
 "use client";
 
+// Members get the same book with only the chapters he has approved, already
+// without his marks (/api/study/read?book=1, lib/study/book-share.ts).
+//
 // "The Book" - a commentary through the Bible in the order it happened, from
 // Daniel's study notes and his calls with Reggie. It reads like a book: an
 // opening page, a word before you read, the contents, then a chapter for each
@@ -60,6 +63,16 @@ const before = (day: string, at: number) => day.slice(5) >= "09-24" && at < BOOK
 // A verse that starts mid-sentence, or a word saved in small letters.
 const capital = (s: string) => s.replace(/^([^\p{L}]*)(\p{Ll})/u, (_, a: string, b: string) => a + b.toUpperCase());
 
+interface Shared {
+  day: string;
+  title: string;
+  body: string;
+  video: string | null;
+  refs: Pick<StudyNote, "book" | "chapter">[];
+  words: BibleWord[];
+  names: SavedName[];
+}
+
 const json = async <T,>(url: string): Promise<T> => {
   const r = await fetch(url, { cache: "no-store" });
   if (!r.ok) throw new Error(String(r.status));
@@ -69,7 +82,7 @@ const json = async <T,>(url: string): Promise<T> => {
 const seconds = (t: string) => t.split(":").reduce((s, x) => s * 60 + Number(x), 0);
 
 // "Genesis 4-6", "Genesis 4, Hebrews 11"
-function readingOf(notes: StudyNote[]): string {
+function readingOf(notes: Pick<StudyNote, "book" | "chapter">[]): string {
   const byBook = new Map<number, Set<number>>();
   for (const n of notes) if (n.book && n.chapter) byBook.set(n.book, (byBook.get(n.book) ?? new Set()).add(n.chapter));
   return [...byBook]
@@ -321,7 +334,7 @@ const stateOf = (e: Entry) =>
       ? { text: "Call to add", kind: "call" }
       : { text: "Notes", kind: "notes" };
 
-export function CommentaryBook() {
+export function CommentaryBook({ member = false }: { member?: boolean }) {
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [at, setAt] = useState(0); // the page open: 0 opening, 1 before you read, 2 contents, then the chapters
@@ -337,6 +350,25 @@ export function CommentaryBook() {
 
   const load = useCallback(async () => {
     try {
+      if (member) {
+        const { chapters = [] } = await json<{ chapters?: Shared[] }>("/api/study/read?book=1");
+        setEntries(
+          chapters.map((c): Entry => ({
+            day: c.day,
+            n: planDay(c.day).n,
+            title: c.title,
+            reading: readingOf(c.refs),
+            notes: [],
+            video: parseYouTube(c.video)?.id ?? null,
+            written: { day: c.day, title: c.title, body: c.body, checks: "", approvedAt: 1, wovenAt: 0, updatedAt: 0 },
+            fresh: [],
+            words: c.words,
+            names: c.names,
+          })),
+        );
+        setFailed(false);
+        return;
+      }
       const [n, d, c, w, m] = await Promise.all([
         json<{ notes?: StudyNote[] }>("/api/study-notes"),
         json<{ days?: StudyDay[] }>("/api/study-days"),
@@ -380,7 +412,7 @@ export function CommentaryBook() {
     } catch {
       setFailed(true);
     }
-  }, []);
+  }, [member]);
   useEffect(() => void load(), [load]);
 
   const pages = 3 + (entries?.length ?? 0);
@@ -436,11 +468,17 @@ export function CommentaryBook() {
   // #day-2 opens that chapter, once - a refresh stays where he was.
   const opened = useRef(false);
   useEffect(() => {
-    if (!entries || opened.current) return;
+    if (!entries) return;
+    const open = () => {
+      const n = Number(window.location.hash.match(/^#day-(\d+)$/)?.[1]);
+      const i = entries.findIndex((e) => e.n === n);
+      if (i >= 0) setAt(3 + i);
+    };
+    if (!opened.current) open();
     opened.current = true;
-    const n = Number(window.location.hash.match(/^#day-(\d+)$/)?.[1]);
-    const i = entries.findIndex((e) => e.n === n);
-    if (i >= 0) setAt(3 + i);
+    // From the bell, with the book already open.
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
   }, [entries]);
 
   async function save(change: Partial<{ title: string; body: string; approved: boolean }> & { day: string }, done: string) {
@@ -454,6 +492,20 @@ export function CommentaryBook() {
       setSay(done);
     } catch (e) {
       setSay((e instanceof Error && e.message) || "Couldn't save that - check your connection.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function tell(day: string) {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/commentary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tell: day }) });
+      const d = (await r.json().catch(() => ({}))) as { error?: string; told?: boolean; devices?: number };
+      if (!r.ok) throw new Error(d.error);
+      setSay(d.told ? `✓ Members told. It's under the 🔔 in their study${d.devices ? `, and ${d.devices} ${d.devices === 1 ? "phone gets" : "phones get"} an alert` : ""}.` : "Members have already been told about this chapter.");
+    } catch (e) {
+      setSay((e instanceof Error && e.message) || "Couldn't tell them - check your connection.");
     } finally {
       setBusy(false);
     }
@@ -518,7 +570,9 @@ export function CommentaryBook() {
         </button>
       </div>
       <p className="dash-word-hint no-print book-private">
-        Only you can see this page for now. {ready} of {entries.length} chapters approved.
+        {member
+          ? "New chapters are added as we finish them."
+          : `Members can read the chapters you've approved: ${ready} of ${entries.length}. Only you see the rest.`}
       </p>
       {pdfSay && (
         <p className="dash-word-hint no-print book-private" role="status">
@@ -555,7 +609,7 @@ export function CommentaryBook() {
       {/* ── Contents ── */}
       <section className={`${shown(2)} book-contents`} aria-label="Contents">
         <h2>Contents</h2>
-        {entries.length === 0 && <p>No notes yet. Write on a day in Study Notes, and its chapter starts here.</p>}
+        {entries.length === 0 && <p>{member ? "The first chapters are on their way." : "No notes yet. Write on a day in Study Notes, and its chapter starts here."}</p>}
         <ol>
           {entries.map((e, i) => {
             const s = stateOf(e);
@@ -567,7 +621,7 @@ export function CommentaryBook() {
                     {e.title || e.reading || "Notes"}
                     {e.title && e.reading && <em>{e.reading}</em>}
                   </span>
-                  <span className={`book-state is-${s.kind} no-print`}>{e.fresh.length ? `${e.fresh.length} new` : s.text}</span>
+                  {!member && <span className={`book-state is-${s.kind} no-print`}>{e.fresh.length ? `${e.fresh.length} new` : s.text}</span>}
                 </button>
               </li>
             );
@@ -599,7 +653,7 @@ export function CommentaryBook() {
 
             {open && e.video && <DayVideo url={`https://youtu.be/${e.video}`} label="Watch Daniel and Reggie's call" jump={jump} />}
 
-            {open && (
+            {open && !member && (
               <div className="book-owner no-print">
                 {e.written ? (
                   <>
@@ -619,12 +673,17 @@ export function CommentaryBook() {
                     )}
                     {!editing && (
                       <div className="book-owner-row">
-                        <button type="button" className={`dash-btn ${e.written.approvedAt ? "dash-btn-ghost" : "dash-btn-primary"}`} disabled={busy} onClick={() => void save({ day: e.day, approved: !e.written!.approvedAt }, e.written!.approvedAt ? "Back to checking." : "✓ Approved. Members still can't see it.")}>
+                        <button type="button" className={`dash-btn ${e.written.approvedAt ? "dash-btn-ghost" : "dash-btn-primary"}`} disabled={busy} onClick={() => void save({ day: e.day, approved: !e.written!.approvedAt }, e.written!.approvedAt ? "Members can't read it any more." : "✓ Approved. Members can read it now.")}>
                           {e.written.approvedAt ? "✓ Approved - undo" : "Approve this chapter"}
                         </button>
                         <button type="button" className="dash-btn dash-btn-ghost" onClick={() => setEdit({ day: e.day, title: e.written!.title, body: e.written!.body })}>
                           Edit
                         </button>
+                        {e.written.approvedAt && (
+                          <button type="button" className="dash-btn dash-btn-ghost" disabled={busy} onClick={() => void tell(e.day)}>
+                            🔔 Tell members
+                          </button>
+                        )}
                       </div>
                     )}
                   </>

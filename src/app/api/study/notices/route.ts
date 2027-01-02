@@ -39,7 +39,16 @@ interface Row {
 }
 
 const toNotice = (r: Row, author = "Daniel") =>
-  r.kind === "weekly"
+  r.kind === "book"
+    ? {
+        id: r.id,
+        kind: "message" as const,
+        ...(r.video === "book"
+          ? { title: "New: our Bible commentary", text: "Our notes and calls, written up as a book. Read the first chapters free.", url: "/study/commentary" }
+          : { title: `New chapter · Day ${planDay(r.video ?? "").n}`, text: `"${r.message}" is in the commentary.`, url: `/study/commentary#day-${planDay(r.video ?? "").n}` }),
+        at: r.created_at,
+      }
+    : r.kind === "weekly"
     ? {
         id: r.id,
         kind: "message" as const,
@@ -84,7 +93,7 @@ export async function GET(req: Request) {
       "SELECT n.id, n.kind, n.day, n.day_to, n.video, n.message, n.created_at, d.title, w.title AS weekly_title, w.author_name AS weekly_by FROM study_notices n " +
         "LEFT JOIN study_days d ON d.day = n.day " +
         "LEFT JOIN weekly_reflections w ON n.kind = 'weekly' AND w.id = n.video AND w.deleted_at IS NULL " +
-        "WHERE n.created_at > ?1 AND ((n.kind = 'message' AND ?2 = 1) OR " +
+        "WHERE n.created_at > ?1 AND ((n.kind IN ('message', 'book') AND ?2 = 1) OR " +
         "(n.kind = 'weekly' AND ?2 = 1 AND w.id IS NOT NULL) OR " +
         "(n.kind = 'notes' AND ?2 = 1 AND COALESCE(d.shared, 1) != 0) OR " +
         "(n.kind = 'video' AND d.shared != 0 AND d.video IS NOT NULL AND d.video <> '')) " +
