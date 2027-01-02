@@ -31,7 +31,7 @@ import type { SavedName } from "@/lib/study/names-api";
 import { chapterLabel, formatPassage, passageOf, planDay, type StudyDay, type StudyNote } from "@/lib/dashboard/notes";
 import { verseText } from "@/lib/study/library";
 import { HUMAN_NOTE } from "@/lib/study/plan";
-import { parseYouTube } from "@/lib/study/youtube";
+import { parseYouTube, subscribeUrl } from "@/lib/study/youtube";
 import { DayVideo } from "./day-video";
 
 interface Chapter {
@@ -323,6 +323,7 @@ function Scan({ url }: { url: string }) {
   return svg ? <span className="book-scan book-paper" role="img" aria-label="Scan to watch the call" dangerouslySetInnerHTML={{ __html: svg }} /> : null;
 }
 
+const PIN = "atg:book-video-pin";
 const TAKE = /^(?=## Take this with you)/im;
 
 const stateOf = (e: Entry) =>
@@ -344,7 +345,30 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
   const [making, setMaking] = useState(false);
   const [pdfSay, setPdfSay] = useState("");
   const [jump, setJump] = useState<{ at: number; n: number } | null>(null);
-  const playAt = useCallback((sec: number) => setJump((j) => ({ at: sec, n: (j?.n ?? 0) + 1 })), []);
+  // The video stays at the top while the chapter scrolls, unless it's let go (remembered on this device).
+  const [pinned, setPinned] = useState(true);
+  useEffect(() => {
+    try {
+      setPinned(window.localStorage.getItem(PIN) !== "0");
+    } catch {
+      // private window
+    }
+  }, []);
+  const pin = useCallback((on: boolean) => {
+    setPinned(on);
+    try {
+      window.localStorage.setItem(PIN, on ? "1" : "0");
+    } catch {
+      // not remembered
+    }
+  }, []);
+  const playAt = useCallback(
+    (sec: number) => {
+      setPinned(true); // or it would play out of sight
+      setJump((j) => ({ at: sec, n: (j?.n ?? 0) + 1 }));
+    },
+    [],
+  );
   const [turn, setTurn] = useState<"next" | "back">("next");
   const top = useRef<HTMLDivElement>(null);
 
@@ -555,15 +579,28 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
         <button type="button" className="dash-btn dash-btn-ghost" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Page before">
           ‹
         </button>
-        <button type="button" className="dash-btn dash-btn-ghost" onClick={() => go(2)}>
-          Contents
-        </button>
+        <select className="book-pick" value={at} onChange={(e) => go(Number(e.target.value))} aria-label="Go to a day">
+          <option value={0}>Cover</option>
+          <option value={1}>Before You Read</option>
+          <option value={2}>Contents</option>
+          {entries.map((e, i) => (
+            <option key={e.day} value={3 + i}>
+              Day {e.n} · {e.title || e.reading || "Notes"}
+            </option>
+          ))}
+        </select>
         <button type="button" className="dash-btn dash-btn-ghost" onClick={() => go(at + 1)} disabled={at >= pages - 1} aria-label="Next page">
           ›
         </button>
         <span className="flex-1" />
-        <button type="button" className="dash-btn dash-btn-primary" onClick={() => void download()} disabled={making}>
-          {making ? "Making it…" : "Download PDF"}
+        <button type="button" className="dash-btn dash-btn-primary" onClick={() => void download()} disabled={making} aria-label="Download PDF">
+          {making ? (
+            "Making it…"
+          ) : (
+            <>
+              <span className="book-wide">Download</span>PDF
+            </>
+          )}
         </button>
         <button type="button" className="dash-btn dash-btn-ghost book-print" onClick={() => window.print()}>
           Print
@@ -582,6 +619,10 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
 
       {/* ── The opening page ── */}
       <section className={`${shown(0)} book-cover`} aria-label="Opening page">
+        {/* A book to open: its cover, pages and back (flat when printed). */}
+        <div className="book-3d" onClick={() => go(1)}>
+          <div className="book-3d-back no-print" aria-hidden />
+          <div className="book-3d-pages no-print" aria-hidden />
         <div className="book-cover-in">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/media/dove-light.webp" alt="" width={229} height={275} />
@@ -589,8 +630,12 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
           <h1>The Study</h1>
           <p className="book-cover-sub">A Commentary Through the Bible, in the Order It Happened</p>
           <p className="book-cover-by">Daniel with Reggie</p>
-          <p className="book-swipe no-print">Swipe to turn the page</p>
         </div>
+        </div>
+        <button type="button" className="dash-btn dash-btn-primary book-open no-print" onClick={() => go(1)}>
+          Open the book
+        </button>
+        <p className="book-swipe no-print">Swipe to turn the pages</p>
       </section>
 
       {/* ── Before you read ── */}
@@ -651,7 +696,24 @@ export function CommentaryBook({ member = false }: { member?: boolean }) {
               {e.video && <Scan url={`https://youtu.be/${e.video}`} />}
             </header>
 
-            {open && e.video && <DayVideo url={`https://youtu.be/${e.video}`} label="Watch Daniel and Reggie's call" jump={jump} />}
+            {open && e.video && (
+              <>
+                <p className="book-video-links no-print">
+                  <a href={`https://youtu.be/${e.video}`} target="_blank" rel="noreferrer">
+                    Open in YouTube ↗
+                  </a>
+                  <a href={subscribeUrl} target="_blank" rel="noreferrer">
+                    Subscribe ↗
+                  </a>
+                </p>
+                <div className={`book-video no-print ${pinned ? "is-pinned" : ""}`}>
+                  <DayVideo url={`https://youtu.be/${e.video}`} label="Watch Daniel and Reggie's call" links={false} jump={jump} />
+                  <button type="button" className="book-video-pin" title={pinned ? "Let the video scroll away" : "Keep the video in view"} onClick={() => pin(!pinned)}>
+                    {pinned ? "Unpin" : "📌 Keep at the top"}
+                  </button>
+                </div>
+              </>
+            )}
 
             {open && !member && (
               <div className="book-owner no-print">
