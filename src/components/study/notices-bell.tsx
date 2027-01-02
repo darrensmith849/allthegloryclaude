@@ -2,7 +2,7 @@
 
 // Members' bell, beside "The Study" at the top of the menu: lights up when
 // Daniel posts a video from a call (one call can cover several days),
-// finishes a day's notes, or writes a note to everyone, and lists what's new - a video with a link to its day.
+// finishes a day's notes, posts the weekly reflection, or writes a note to everyone, and lists what's new - a video with a link to its day.
 // Phones with notifications on get an alert too (src/lib/study/notices.ts).
 
 import Link from "next/link";
@@ -134,9 +134,11 @@ export function NoticesBell() {
                     <Link href={n.url} className="study-bell-item" onClick={() => setOpen(false)}>
                       <strong>{n.title ?? "A note from Daniel"}</strong>
                       <span>
-                        {n.text.replace(/ Open your journal.*$/, "")} {ago(n.at)}
+                        {n.text.replace(/ Open your journal.*$/, "")}
+                        {n.url.startsWith("/study/journal") ? " " : " · "}
+                        {ago(n.at)}
                       </span>
-                      <em>Read them now →</em>
+                      <em>{n.url.startsWith("/study/journal") ? "Read them now" : "Read it now"} →</em>
                     </Link>
                   </li>
                 ) : n.kind === "message" ? (

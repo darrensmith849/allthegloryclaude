@@ -54,6 +54,7 @@ export const config = {
     "/api/study-days",
     "/api/study-names",
     "/api/study-bin",
+    "/api/commentary",
     "/api/owner-reminders",
     "/api/owner-videos",
     "/api/owner-notices",

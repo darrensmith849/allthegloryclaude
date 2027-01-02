@@ -22,7 +22,7 @@ import { getDb, type D1Db } from "@/lib/analytics/store";
 import { isDay, type StudyDay } from "@/lib/dashboard/notes";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getSettings } from "./members";
-import { addNotesNotice, addVideoNotice, notesToldDays, pushToMembers, type NotesTold } from "./notices";
+import { addNotesNotice, addVideoNotice, alertPhones, notesToldDays, pushToMembers, type NotesTold } from "./notices";
 import { andMine, mine, mineArgs, pre, preQ, type ScopeOf } from "./scope";
 import { parseYouTube } from "./youtube";
 
@@ -56,18 +56,7 @@ const unavailable = () => Response.json({ error: "Storage isn't available here."
 async function tellNotes(db: D1Db, day: string): Promise<{ told: NotesTold; devices?: number }> {
   const told = await addNotesNotice(db, day);
   if (told !== "sent") return { told };
-  const job = pushToMembers(db, process.env.VAPID_PRIVATE_JWK).catch((e) => console.error("notes push:", e));
-  try {
-    const { ctx } = await getCloudflareContext({ async: true });
-    ctx.waitUntil(job);
-  } catch {
-    await job;
-  }
-  const devices = await db
-    .prepare("SELECT COUNT(*) AS n FROM member_reminders r JOIN members m ON m.id = r.member_id AND m.disabled_at IS NULL")
-    .first<{ n: number }>()
-    .catch(() => null);
-  return { told, devices: devices?.n ?? 0 };
+  return { told, devices: await alertPhones(db) };
 }
 
 export function daysApi(scopeOf: ScopeOf) {

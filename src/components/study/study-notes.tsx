@@ -50,7 +50,7 @@ import {
   withKeptNotes,
   type Change,
 } from "@/lib/study/outbox";
-import { bibleAppDay, bookDate, inPlan, nextPage, PLAN, PLAN_END, STUDY_START } from "@/lib/study/plan";
+import { bibleAppDay, bookDate, HUMAN_NOTE, inPlan, nextPage, PLAN, PLAN_END, STUDY_START } from "@/lib/study/plan";
 import { shownByDay, shownDay, shownDays, storedDay } from "@/lib/study/year";
 import { matchesWord } from "@/lib/dashboard/words";
 import { isSameMonth, monthGrid, shiftMonth, startOfMonth } from "@/lib/dashboard/dates";
@@ -1199,6 +1199,7 @@ export function StudyNotes() {
                 ? `${liveNotes.length} ${liveNotes.length === 1 ? "note" : "notes"} across ${counts.size} ${counts.size === 1 ? "day" : "days"}. Every note is kept - tap a day to read or add to it.`
                 : "Pick the day you're reading and write your notes the way you always do."}
           </div>
+          {client.kind !== "member" && <p className="study-human">{HUMAN_NOTE}</p>}
         </div>
         {/* The journal's tools - easy to spot, each with its sign. */}
         <div className="journal-tools">

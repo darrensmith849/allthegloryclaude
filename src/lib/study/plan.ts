@@ -11,6 +11,11 @@ import { planDate, planDay } from "@/lib/dashboard/notes";
 export const STUDY_HEART =
   "Daniel has a heart to share how he's studying the Bible - the questions he asks himself as he reads, what God is saying to him, and his own study of the Word. It's here as an encouragement: we're all still learning.";
 
+// On the members' home page, Daniel's shared study, his own notes and the
+// commentary book - in his words.
+export const HUMAN_NOTE =
+  "We are human too. What we share here is what we believe God is showing us in His Word. We're still learning and growing, and we can make mistakes.";
+
 // The plan's pages: Day 1-365 are the 2026 pages, 1 January to 31 December
 // (the book's own dated readings) - whatever today's date is. Everyone goes
 // at their own pace: a member's next reading is the day after the furthest

@@ -494,7 +494,7 @@ CREATE INDEX IF NOT EXISTS member_suggestions_member ON member_suggestions (memb
 -- an alert too (src/lib/study/notices.ts).
 CREATE TABLE IF NOT EXISTS study_notices (
   id         TEXT PRIMARY KEY,
-  kind       TEXT NOT NULL,          -- 'video' | 'message' | 'notes' (a day's notes are finished; message: its chapters)
+  kind       TEXT NOT NULL,          -- 'video' | 'message' | 'notes' (a day's notes are finished; message: its chapters) | 'weekly' (video: the reflection's id)
   day        TEXT NOT NULL,          -- the first day it's on, YYYY-MM-DD (a message: the day it was posted)
   day_to     TEXT,                   -- the last day the call covered
   video      TEXT,
@@ -502,6 +502,22 @@ CREATE TABLE IF NOT EXISTS study_notices (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_study_notices_created ON study_notices(created_at);
+
+-- The commentary book: a written chapter for each reading day, from Daniel's
+-- notes and the call (src/app/api/commentary/route.ts makes these if needed).
+CREATE TABLE IF NOT EXISTS commentary_chapters (
+  day         TEXT PRIMARY KEY,    -- reading-plan day, YYYY-MM-DD
+  title       TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  checks      TEXT NOT NULL DEFAULT '', -- things for Daniel to check first
+  approved_at INTEGER,             -- he's happy with it
+  woven_at    INTEGER NOT NULL,    -- written from the notes as they were then
+  updated_at  INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS commentary_versions (
+  day TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, checks TEXT NOT NULL DEFAULT '',
+  approved_at INTEGER, woven_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, saved_at INTEGER NOT NULL
+);
 
 -- Finished word look-ups (Study a word), so the same word on the same verse
 -- comes back at once (src/lib/dashboard/word-fill.ts). Kept 60 days.

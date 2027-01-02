@@ -34,10 +34,21 @@ interface Row {
   message: string | null;
   created_at: number;
   title: string | null;
+  weekly_title: string | null;
+  weekly_by: string | null;
 }
 
 const toNotice = (r: Row, author = "Daniel") =>
-  r.kind === "notes"
+  r.kind === "weekly"
+    ? {
+        id: r.id,
+        kind: "message" as const,
+        title: `This week from ${r.weekly_by ?? author}`,
+        text: r.weekly_title ?? "",
+        url: "/study/community",
+        at: r.created_at,
+      }
+    : r.kind === "notes"
     ? {
         id: r.id,
         kind: "message" as const, // as phones from before this know it
@@ -70,9 +81,11 @@ export async function GET(req: Request) {
   const since = Date.now() - (latest ? 12 * 3_600_000 : 90 * 86_400_000);
   const { results } = await db
     .prepare(
-      "SELECT n.id, n.kind, n.day, n.day_to, n.video, n.message, n.created_at, d.title FROM study_notices n " +
+      "SELECT n.id, n.kind, n.day, n.day_to, n.video, n.message, n.created_at, d.title, w.title AS weekly_title, w.author_name AS weekly_by FROM study_notices n " +
         "LEFT JOIN study_days d ON d.day = n.day " +
+        "LEFT JOIN weekly_reflections w ON n.kind = 'weekly' AND w.id = n.video AND w.deleted_at IS NULL " +
         "WHERE n.created_at > ?1 AND ((n.kind = 'message' AND ?2 = 1) OR " +
+        "(n.kind = 'weekly' AND ?2 = 1 AND w.id IS NOT NULL) OR " +
         "(n.kind = 'notes' AND ?2 = 1 AND COALESCE(d.shared, 1) != 0) OR " +
         "(n.kind = 'video' AND d.shared != 0 AND d.video IS NOT NULL AND d.video <> '')) " +
         "ORDER BY n.created_at DESC LIMIT 15",

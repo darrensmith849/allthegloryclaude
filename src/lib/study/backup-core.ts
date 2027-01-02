@@ -54,6 +54,8 @@ export const BACKUP_TABLES = [
   "shared_group_members",
   "shared_group_notes",
   "study_settings",
+  "commentary_chapters",
+  "commentary_versions",
   "email_list",
   "community_posts",
   "community_reports",

@@ -4,6 +4,7 @@
 // The push carries no message - the service worker asks
 // /api/study/notices?latest=2 what's new.
 
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1Db } from "@/lib/analytics/store";
 import { chapterLabel } from "@/lib/dashboard/notes";
 import { inHold } from "./hold";
@@ -96,6 +97,35 @@ export async function addNotesNotice(db: D1Db, day: string): Promise<NotesTold> 
     .bind(crypto.randomUUID(), day, names.slice(0, 4).join("; "), Date.now(), Date.now() - NOTES_AGAIN)
     .run()) as { meta?: { changes?: number } };
   return made.meta?.changes === 0 ? "already" : "sent";
+}
+
+/** The weekly reflection is up: one notice for each (its id sits in `video`). False if members were told already. */
+export async function addWeeklyNotice(db: D1Db, id: string, day: string): Promise<boolean> {
+  const made = (await db
+    .prepare(
+      "INSERT INTO study_notices (id, kind, day, video, created_at) SELECT ?1, 'weekly', ?2, ?3, ?4 " +
+        "WHERE EXISTS (SELECT 1 FROM weekly_reflections WHERE id = ?3 AND deleted_at IS NULL) " +
+        "AND NOT EXISTS (SELECT 1 FROM study_notices WHERE kind = 'weekly' AND video = ?3)",
+    )
+    .bind(crypto.randomUUID(), day, id, Date.now())
+    .run()) as { meta?: { changes?: number } };
+  return made.meta?.changes !== 0;
+}
+
+/** Sends the phone alerts without keeping the page waiting; says how many devices have them on. */
+export async function alertPhones(db: D1Db): Promise<number> {
+  const job = pushToMembers(db, process.env.VAPID_PRIVATE_JWK).catch((e) => console.error("notice push:", e));
+  try {
+    const { ctx } = await getCloudflareContext({ async: true });
+    ctx.waitUntil(job);
+  } catch {
+    await job;
+  }
+  const devices = await db
+    .prepare("SELECT COUNT(*) AS n FROM member_reminders r JOIN members m ON m.id = r.member_id AND m.disabled_at IS NULL")
+    .first<{ n: number }>()
+    .catch(() => null);
+  return devices?.n ?? 0;
 }
 
 /** Tells every device with notifications on (members not paused). */

@@ -13,7 +13,7 @@ import { FoldNotes, FoldWords } from "@/components/study/fold-notes";
 import { ShareDay } from "@/components/study/share-day";
 import { isSameMonth, monthGrid, shiftMonth, startOfMonth } from "@/lib/dashboard/dates";
 import { dayLabel, formatPassage, passageOf, planDay, todayDay, type StudyDay } from "@/lib/dashboard/notes";
-import { bibleAppDay, STUDY_HEART } from "@/lib/study/plan";
+import { bibleAppDay, HUMAN_NOTE, STUDY_HEART } from "@/lib/study/plan";
 import { shownDay, shownDays, storedDay } from "@/lib/study/year";
 import { DayVideo } from "./day-video";
 import type { ReaderData } from "@/lib/study/types";
@@ -311,6 +311,7 @@ function ReaderInner({ basePath, preview, back, badge, member }: Props) {
       <aside className="dash-reader-side">
         {calendar}
         <p className="dash-reader-heart">{data.study.intro || STUDY_HEART}</p>
+        <p className="study-human">{HUMAN_NOTE}</p>
         {days.length > 0 && (
           <details className="dash-reader-contents">
             <summary>

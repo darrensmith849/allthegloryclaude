@@ -4,7 +4,8 @@
  *
  *   GET [?count=1]                            -> { posts, reports, weekly, replies } | { pending, unread }
  *   PATCH { post: id, status: "approved" | "declined" } -> { ok }
- *   POST  { weekly: { title, body, question?, memoryVerse? } } -> { weekly }   publish this week's reflection
+ *   POST  { weekly: { title, body, question?, memoryVerse? } } -> { weekly, devices }   publish this week's reflection and tell members
+ *   POST  { tell: id }                  -> { ok, devices }   tell members about one they weren't told about
  *   PATCH { weekly: id, title?, body?, question?, memoryVerse? } -> { ok }   edit it ("" memoryVerse clears it)
  *   DELETE ?weekly=id                                    -> { ok }       take it down (kept)
  *   PATCH { reply: id | "all", read: true }             -> { ok }
@@ -15,6 +16,8 @@
 import { getSettings } from "@/lib/study/members";
 import { getDb } from "@/lib/analytics/store";
 import { cleanVerseRef } from "@/lib/study/memory";
+import { addWeeklyNotice, alertPhones } from "@/lib/study/notices";
+import { localNow } from "@/lib/study/push";
 import { dashboardUser, firstName } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +60,8 @@ export async function GET(req: Request) {
       .all<{ post_id: string; n: number; reasons: string | null }>(),
     db
       .prepare(
-        "SELECT w.*, (SELECT COUNT(*) FROM checkin_replies c WHERE c.reflection_id = w.id) AS replies " +
+        "SELECT w.*, (SELECT COUNT(*) FROM checkin_replies c WHERE c.reflection_id = w.id) AS replies, " +
+          "(SELECT MAX(created_at) FROM study_notices n WHERE n.kind = 'weekly' AND n.video = w.id) AS told_at " +
           "FROM weekly_reflections w WHERE w.deleted_at IS NULL ORDER BY w.published_at DESC LIMIT 52",
       )
       .all<Record<string, unknown>>(),
@@ -108,6 +112,7 @@ export async function GET(req: Request) {
         authorName: w.author_name ?? null,
         publishedAt: w.published_at,
         replies: Number(w.replies ?? 0),
+        toldAt: w.told_at ?? null,
       })),
       questions: questions.map((q) => ({
         id: q.id,
@@ -234,7 +239,11 @@ export async function POST(req: Request) {
   if (!db) return unavailable();
   const body = (await req.json().catch(() => ({}))) as {
     weekly?: { title?: unknown; body?: unknown; question?: unknown; memoryVerse?: unknown };
+    tell?: unknown;
   };
+  // The bell, and an alert on phones that have them on - once for each reflection.
+  const tell = async (id: string) => ((await addWeeklyNotice(db, id, localNow("Africa/Johannesburg").day)) ? alertPhones(db) : 0);
+  if (typeof body.tell === "string") return Response.json({ ok: true, devices: await tell(body.tell) });
   const title = String(body.weekly?.title ?? "").trim().slice(0, 160);
   const text = String(body.weekly?.body ?? "").trim().slice(0, 8000);
   const question = String(body.weekly?.question ?? "").trim().slice(0, 300) || null;
@@ -255,7 +264,12 @@ export async function POST(req: Request) {
     )
     .bind(id, title, text, question, memoryVerse, authorName, now)
     .run();
-  return Response.json({ weekly: { id, title, body: text, question, memoryVerse, authorName, publishedAt: now, replies: 0 } });
+  // It's posted either way; "Tell members" stays there if this part fails.
+  const devices = await tell(id).catch((e) => (console.error("weekly notice:", e), null));
+  return Response.json({
+    weekly: { id, title, body: text, question, memoryVerse, authorName, publishedAt: now, replies: 0, toldAt: devices === null ? null : now },
+    devices: devices ?? 0,
+  });
 }
 
 export async function DELETE(req: Request) {

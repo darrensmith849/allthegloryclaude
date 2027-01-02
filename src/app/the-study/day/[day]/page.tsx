@@ -12,7 +12,7 @@ import { getDb } from "@/lib/analytics/store";
 import { chapterLabel, dayLabel, isDay, passageOf, planDay } from "@/lib/dashboard/notes";
 import { inHold } from "@/lib/study/hold";
 import { getSettings } from "@/lib/study/members";
-import { bibleAppDay, STUDY_HEART } from "@/lib/study/plan";
+import { bibleAppDay, HUMAN_NOTE, STUDY_HEART } from "@/lib/study/plan";
 
 export const dynamic = "force-dynamic";
 
@@ -127,7 +127,8 @@ export default async function SharedDayPage({ params }: { params: Promise<{ day:
 
           <div className="panel-scrim mt-10 p-6 md:p-8">
             <h2 className="font-display text-2xl text-white mb-3">Read {d.author}&apos;s full notes for this day</h2>
-            <p className="text-sm md:text-[15px] text-white/70 leading-relaxed mb-6">{STUDY_HEART}</p>
+            <p className="text-sm md:text-[15px] text-white/70 leading-relaxed mb-4">{STUDY_HEART}</p>
+            <p className="text-sm text-white/60 leading-relaxed mb-6">{HUMAN_NOTE}</p>
             <div className="flex flex-wrap justify-center gap-3">
               <a href="/the-study#join" className={`${button} bg-colour-accent text-colour-bg hover:bg-colour-fg`}>
                 Join The Study - it&apos;s free

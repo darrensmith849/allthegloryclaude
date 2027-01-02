@@ -36,6 +36,7 @@ interface Weekly {
   authorName?: string | null;
   publishedAt: number;
   replies: number;
+  toldAt?: number | null; // members got a notification
 }
 interface Question {
   id: string;
@@ -209,12 +210,30 @@ export default function CommunityAdminPage() {
     setQuestions((list) => list.filter((x) => x.id !== q.id));
   }
 
+  // Members are told when a reflection goes up (the bell, and phone alerts).
+  const [toldSay, setToldSay] = useState("");
+  const toldWords = (devices = 0) =>
+    `✓ Members told. It's under the 🔔 in their study${devices ? `, and ${devices} ${devices === 1 ? "phone gets" : "phones get"} an alert` : ""}.`;
+  async function tellMembers(w: Weekly) {
+    setPosting(true);
+    try {
+      const { devices } = await api<{ devices?: number }>("POST", { tell: w.id });
+      setWeekly((list) => list.map((x) => (x.id === w.id ? { ...x, toldAt: Date.now() } : x)));
+      setToldSay(toldWords(devices));
+    } catch (e) {
+      setToldSay(e instanceof Error ? e.message : "Couldn't tell them - try again.");
+    } finally {
+      setPosting(false);
+    }
+  }
+
   async function publish() {
     if (!draft.title.trim() || !draft.body.trim()) return;
     setPosting(true);
     try {
-      const { weekly: w } = await api<{ weekly: Weekly }>("POST", { weekly: draft });
+      const { weekly: w, devices } = await api<{ weekly: Weekly; devices?: number }>("POST", { weekly: draft });
       setWeekly((list) => [w, ...list]);
+      setToldSay(w.toldAt ? toldWords(devices) : "Posted, but members weren't told. Tap Tell members below.");
       setDraft({ title: "", body: "", question: draft.question, memoryVerse: "" });
       try {
         window.localStorage.removeItem(DRAFT_KEY);
@@ -422,7 +441,7 @@ export default function CommunityAdminPage() {
         <div className="dash-col-5">
           <FoldPanel id="community-weekly" eyebrow="Weekly" title="This week's reflection">
             <p className="dash-word-hint mb-3">
-              Shows on every member&apos;s home page and Community page. Replies to the check-in come only to you.
+              Shows on every member&apos;s home page and Community page, and they get a notification. Replies to the check-in come only to you.
             </p>
             <input
               className="dash-input"
@@ -468,6 +487,19 @@ export default function CommunityAdminPage() {
             >
               {posting ? "Posting…" : "Post to members"}
             </button>
+            {weekly[0] && !weekly[0].toldAt && (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span className="dash-word-hint">Members haven&apos;t been told about &quot;{weekly[0].title}&quot;.</span>
+                <button type="button" className="dash-btn dash-btn-ghost dash-note-nav" disabled={posting} onClick={() => void tellMembers(weekly[0])}>
+                  🔔 Tell members
+                </button>
+              </div>
+            )}
+            {toldSay && (
+              <p className="dash-word-hint mt-2" role="status">
+                {toldSay}
+              </p>
+            )}
             <p className="dash-word-hint mt-2">
               To email it too, download your email list on the Members page and send it as a Brevo campaign - Brevo adds the
               unsubscribe link for you.
