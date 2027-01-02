@@ -3957,6 +3957,10 @@ a.book-call:hover { background: #ecd9ab; }
   .book-page { padding: 30px 20px 36px; border-radius: 16px; }
   .book { overflow-x: clip; }
   .book-bar .dash-btn { min-height: 44px; min-width: 44px; }
+  .book-bar { gap: 6px; }
+  .book-bar .dash-btn, .book-owner-row .dash-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .book-bar .dash-btn { padding-inline: 12px; }
+  .book-bar .book-print { display: none; }
   .book-text { font-size: 17.5px; line-height: 1.68; }
   .book-text > p:first-child { font-size: 18.5px; }
   .book-text h3 { margin-top: 36px; font-size: 24px; }

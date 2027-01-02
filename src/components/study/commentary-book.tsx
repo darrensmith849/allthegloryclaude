@@ -328,6 +328,8 @@ export function CommentaryBook() {
   const [edit, setEdit] = useState<{ day: string; title: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [say, setSay] = useState("");
+  const [making, setMaking] = useState(false);
+  const [pdfSay, setPdfSay] = useState("");
   const [jump, setJump] = useState<{ at: number; n: number } | null>(null);
   const playAt = useCallback((sec: number) => setJump((j) => ({ at: sec, n: (j?.n ?? 0) + 1 })), []);
   const [turn, setTurn] = useState<"next" | "back">("next");
@@ -460,6 +462,29 @@ export function CommentaryBook() {
   if (failed && !entries) return <p className="dash-word-hint">Couldn&apos;t open the book - check your connection and refresh.</p>;
   if (!entries) return <p className="dash-word-hint">Opening the book…</p>;
 
+  async function download() {
+    if (!top.current) return;
+    setMaking(true);
+    setPdfSay("");
+    try {
+      const { bookPdf } = await import("@/lib/study/book-pdf");
+      const url = URL.createObjectURL(await bookPdf(top.current));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "The Study - Commentary.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setPdfSay("✓ Downloaded. Look in your Downloads for \"The Study - Commentary\".");
+    } catch (e) {
+      console.error("book pdf:", e);
+      setPdfSay("Couldn't make the PDF. Check your connection and try again.");
+    } finally {
+      setMaking(false);
+    }
+  }
+
   const shown = (i: number) => `book-page ${at === i ? "" : "is-away"}`;
   const ready = entries.filter((e) => e.written?.approvedAt).length;
 
@@ -485,13 +510,21 @@ export function CommentaryBook() {
           ›
         </button>
         <span className="flex-1" />
-        <button type="button" className="dash-btn dash-btn-ghost" onClick={() => window.print()}>
-          Print or PDF
+        <button type="button" className="dash-btn dash-btn-primary" onClick={() => void download()} disabled={making}>
+          {making ? "Making it…" : "Download PDF"}
+        </button>
+        <button type="button" className="dash-btn dash-btn-ghost book-print" onClick={() => window.print()}>
+          Print
         </button>
       </div>
       <p className="dash-word-hint no-print book-private">
         Only you can see this page for now. {ready} of {entries.length} chapters approved.
       </p>
+      {pdfSay && (
+        <p className="dash-word-hint no-print book-private" role="status">
+          {pdfSay}
+        </p>
+      )}
 
       {/* ── The opening page ── */}
       <section className={`${shown(0)} book-cover`} aria-label="Opening page">
@@ -513,7 +546,9 @@ export function CommentaryBook() {
           <p key={p}>{p}</p>
         ))}
         <p className="book-before-how">
-          Each chapter is one day&apos;s reading. Where you see <span className="book-call">▶ 4:15</span>, that part comes from our call. Tap it and the video at the top of the chapter plays from that minute. In a printed copy, scan the code to watch.
+          Each chapter is one day&apos;s reading. Where you see <span className="book-call">▶ 4:15</span>, that part comes from our call.{" "}
+          <span className="no-print">Tap it, and the video at the top of the chapter plays from that minute.</span>
+          <span className="book-paper">Scan the code at the start of the chapter to watch it.</span>
         </p>
       </section>
 
