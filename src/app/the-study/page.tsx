@@ -88,8 +88,8 @@ export default function TheStudyPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d: Me | null) => {
         if (!d) return;
-        // Already logged in and sent here to log in: go straight on.
-        if (d.member && (q.get("login") || q.get("group")) && !q.get("reset")) {
+        // Already logged in and sent here on the way somewhere: go straight on.
+        if (d.member && (q.get("login") || q.get("group") || q.get("next")) && !q.get("reset")) {
           window.location.replace(safeNext(q.get("next")));
           return;
         }
